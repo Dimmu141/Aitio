@@ -44,7 +44,7 @@ describe.skipIf(!url)("scrape monitoring (integration)", () => {
   it("closes runs the time limit killed, and only those", async () => {
     expect(await runs.closeStuckRuns(now)).toBe(1);
     const rows = await runs.recentRuns();
-    expect(rows.find((row) => row.sourceId === "hkt")).toMatchObject({ status: "FAILED", message: "timed out (function time limit?)" });
+    expect(rows.find((row) => row.sourceId === "hkt")).toMatchObject({ status: "FAILED", message: "timed out (job killed?)" });
     expect(rows.find((row) => row.sourceId === "kom-teatteri")?.status).toBe("RUNNING");
   });
 
