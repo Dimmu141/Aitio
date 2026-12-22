@@ -143,19 +143,14 @@ Vercel paused every project on the account (README "Status: CPU budget"). In Git
 | Secrets | Variables |
 |---|---|
 | `DATABASE_URL` (the same pooled Neon URL as in Vercel) | `SITE_URL` = `https://omaaitio.fi` |
-| `REVALIDATE_SECRET` (the same as in Vercel) | `PRIVACY_EMAIL`, `ADMIN_EMAILS`, `EMAIL_FROM` (as in Vercel) |
-| `BREVO_API_KEY` | |
+| `BREVO_API_KEY` | `PRIVACY_EMAIL`, `ADMIN_EMAILS`, `EMAIL_FROM` (as in Vercel) |
 
-**Still missing on 22 Dec 2026:** `REVALIDATE_SECRET`, `BREVO_API_KEY` and all four variables
-except the ones with defaults. Without the first, theatres are saved every night but the site
-keeps showing old pages and the job is red; without the rest nobody gets the failure emails.
-Vercel never shows a sensitive value again, so make a new one:
+**Still missing on 22 Dec 2026:** `BREVO_API_KEY` and the variables except the ones with
+defaults. Without them the scrape works but nobody gets the failure emails.
 
-1. `openssl rand -base64 32` and copy the result.
-2. Vercel, project aitio, Settings, Environment Variables: edit `REVALIDATE_SECRET`
-   (Production), paste, save. Then Deployments, latest, "Redeploy": it takes effect only there.
-3. GitHub, `dimmu141/aitio`, Settings, Secrets and variables, Actions: new repository secret
-   `REVALIDATE_SECRET` with the same value. Add `BREVO_API_KEY` and the variables too.
+Clearing the site's cache needs no secret: GitHub signs a short-lived token for the workflow
+and the site checks it (`src/lib/ops/github-pass.ts`). To clear it by hand: Actions, "Scrape",
+"Run workflow", tick "only clear the site's cache".
 
 **Check:** Actions, "Scrape", "Run workflow". The log lists every source, ends with
 "Page cache cleared." and the job is green; `/yllapito` shows the runs.
