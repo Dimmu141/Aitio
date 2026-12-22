@@ -132,7 +132,7 @@ pnpm build && pnpm test:e2e             # smoke tests against the production bui
 | `BETTER_AUTH_SECRET` | production | signs session cookies; `openssl rand -base64 32` |
 | `SITE_URL` | production | public origin for links in emails, canonical URLs, sitemap |
 | `RESEND_API_KEY`, `EMAIL_FROM` | production | sends sign-in emails; without a key dev prints links to the console |
-| `REVALIDATE_SECRET` | optional | lets `pnpm moderation` and the nightly scrape clear cached pages at once |
+| `REVALIDATE_SECRET` | optional | lets `pnpm moderation` clear cached pages at once; the nightly scrape uses GitHub's signed token instead (`src/lib/ops/github-pass.ts`) |
 | `DEV_EMAIL_LOG_FILE` | tests only | e2e tests read sign-in links from this file; refused on Vercel production |
 
 Sign in locally: `pnpm dev`, enter any address on `/kirjaudu`, copy the link from the terminal.
@@ -289,7 +289,7 @@ Vercel paused every project on the account: Hobby includes a few hours of Fluid 
 | `/api/cron/scrape/<source>` stays for a one-off run by hand and clears the cache itself | `src/app/api/cron/scrape/[source]/route.ts` |
 | GitHub is listed as a processor in the privacy policy (it handles credited names) | `src/lib/privacy.ts` |
 
-The workflow needs repository secrets `DATABASE_URL`, `REVALIDATE_SECRET` and `BREVO_API_KEY`, and variables `SITE_URL`, `PRIVACY_EMAIL`, `ADMIN_EMAILS` and `EMAIL_FROM` (`LAUNCH.md` step 3b). Run it by hand from the Actions tab ("Run workflow", optionally with source ids).
+The workflow needs repository secrets `DATABASE_URL` and `BREVO_API_KEY`, and variables `SITE_URL`, `PRIVACY_EMAIL`, `ADMIN_EMAILS` and `EMAIL_FROM` (`LAUNCH.md` step 3b). Run it by hand from the Actions tab ("Run workflow", optionally with source ids).
 
 ### Known gaps
 

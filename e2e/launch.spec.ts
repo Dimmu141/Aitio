@@ -37,3 +37,13 @@ test("the cleanup cron and the email webhook need their secrets", async ({ reque
   const hook = await request.post("/api/email/events", { data: event, headers: { Authorization: "Bearer e2e-webhook-secret" } });
   expect(await hook.json()).toEqual({ stopped: 0 });
 });
+
+test("clearing the cache needs the secret or GitHub's signed pass", async ({ request }) => {
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const forged = `${part({ alg: "RS256", kid: "x" })}.${part({ repository_id: "1424226891", exp: 4102444800 })}.AAAA`;
+  const clear = (token: string) =>
+    request.post("/api/revalidate", { headers: { Authorization: `Bearer ${token}` }, data: { tags: ["catalogue"], immediate: true } });
+  expect((await clear(forged)).status()).toBe(401);
+  expect((await clear("wrong")).status()).toBe(401);
+  expect((await clear("e2e-revalidate-secret")).status()).toBe(200);
+});

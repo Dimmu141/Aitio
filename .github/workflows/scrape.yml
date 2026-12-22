@@ -2,7 +2,9 @@
 # Fluid CPU than the Hobby plan allows and Vercel paused every project on the account.
 # Here the CPU is GitHub's; Vercel only serves pages and clears its cache once at the end.
 #
-# Repository secrets: DATABASE_URL (Neon, pooled), REVALIDATE_SECRET, BREVO_API_KEY.
+# Repository secrets: DATABASE_URL (Neon, pooled), BREVO_API_KEY; REVALIDATE_SECRET is an optional
+# fallback, since the site accepts the token GitHub signs for this workflow (id-token below).
+# Renaming this file or the main branch needs the same change in src/lib/ops/github-pass.ts.
 # Repository variables: SITE_URL, PRIVACY_EMAIL, ADMIN_EMAILS, EMAIL_FROM.
 name: Scrape
 
@@ -17,6 +19,11 @@ on:
         description: "Source ids separated by spaces (empty: all)"
         required: false
         default: ""
+      clear_cache_only:
+        description: "Don't scrape, only clear the site's cache"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: scrape
@@ -24,6 +31,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   scrape:
@@ -49,6 +57,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Scrape
         env:
-          SOURCES: ${{ inputs.sources }}
+          SOURCES: ${{ inputs.clear_cache_only && '--clear-cache' || inputs.sources }}
         # Unquoted on purpose: one argument per source id.
         run: pnpm scrape:scheduled $SOURCES
