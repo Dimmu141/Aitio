@@ -9,7 +9,7 @@ function helsinkiYear(date: Date): number {
 
 /** "pe 23.10. klo 18.30"; the year is added when it isn't the current one. */
 export function formatPerformance(date: Date, locale: Locale, asOf: Date): string {
-  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+  const text = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     timeZone: TIME_ZONE,
     weekday: "short",
     day: "numeric",
@@ -18,6 +18,12 @@ export function formatPerformance(date: Date, locale: Locale, asOf: Date): strin
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
+  return withLocalClock(text, locale);
+}
+
+/** Finland Swedish writes "18.30", but whether Node does depends on its ICU version. */
+function withLocalClock(text: string, locale: Locale): string {
+  return locale === "sv" ? text.replace(/(\d\d):(\d\d)/, "$1.$2") : text;
 }
 
 /** "la 14.11." (or "10.9." without the weekday); the year is added when it isn't the current one. */
@@ -33,7 +39,8 @@ export function formatShortDate(date: Date, locale: Locale, asOf: Date, weekday 
 
 /** "18.30": a performance time on a day that's already named by a heading. */
 export function formatTime(date: Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(INTL_LOCALE[locale], { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(date);
+  const text = new Intl.DateTimeFormat(INTL_LOCALE[locale], { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(date);
+  return withLocalClock(text, locale);
 }
 
 /** "Keskiviikko 21.10.": a day heading, capitalised. */

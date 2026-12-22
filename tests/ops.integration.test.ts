@@ -17,7 +17,7 @@ describe.skipIf(!url)("scrape monitoring (integration)", () => {
     await db.scrapeRun.deleteMany();
     await db.scrapeRun.createMany({
       data: [
-        { sourceId: "hkt", status: "RUNNING", startedAt: new Date("2026-10-19T03:00:00Z") },
+        { sourceId: "hkt", status: "RUNNING", startedAt: new Date("2026-10-19T02:40:00Z") },
         { sourceId: "kom-teatteri", status: "RUNNING", startedAt: new Date("2026-10-19T03:25:00Z") },
         {
           sourceId: "espoon-teatteri",

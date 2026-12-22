@@ -18,7 +18,7 @@ describe("formatPerformance", () => {
 
   it("formats Swedish and English", () => {
     const date = new Date("2026-10-23T15:30:00Z");
-    expect(formatPerformance(date, "sv", asOf)).toBe("fre 23.10 18:30");
+    expect(formatPerformance(date, "sv", asOf)).toBe("fre 23.10 18.30");
     expect(formatPerformance(date, "en", asOf)).toBe("Fri 23/10, 18:30");
   });
 
