@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation";
 import { Badge, BadgeRow } from "@/components/Badge";
-import { buttonPrimary, buttonSecondary } from "@/components/ui";
+import { buttonSecondary } from "@/components/ui";
 import { ExternalLink } from "@/components/ExternalLink";
 import { AudienceSection } from "@/components/production/AudienceSection";
 import { CreditList } from "@/components/production/CreditList";
 import { CriticLinks } from "@/components/production/CriticLinks";
 import { PerformanceList, subtitleText } from "@/components/production/PerformanceList";
-import { PosterBlock } from "@/components/production/PosterBlock";
+import { SeenPanel } from "@/components/production/SeenPanel";
+import { PhotoCredit, Poster } from "@/components/Poster";
 import { RunProgress } from "@/components/production/RunProgress";
 import Link from "next/link";
 import { getDictionary } from "@/i18n";
@@ -62,6 +63,9 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/esitys/[
   });
 }
 
+/** Lower than the 3:4 card, so the facts start on a phone's first screen. */
+const PAGE_POSTER_HEIGHT = 320;
+
 function hostname(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
 }
@@ -73,15 +77,22 @@ export default async function ProductionRoute({ params }: PageProps<"/[locale]/e
   if (!page) notFound();
 
   const jsonLd = productionJsonLd(page, absoluteUrl(href(locale, "esitys", slug)));
+  const foot = posterFoot(page.credits, t.production);
   const rowTickets = page.performances.some((row) => row.ticketUrl);
 
   return (
-    <article>
+    <article className="ai-wide ai-show">
+      <div className="ai-show__poster">
+        <Poster slug={page.slug} title={page.title} height={PAGE_POSTER_HEIGHT} />
+        <PhotoCredit slug={page.slug} label={t.production.photoBy} />
+      </div>
+      <div className="min-w-0">
       <header>
-        <PosterBlock theatreSlug={page.theatre.slug} title={page.title} kicker={page.theatre.name} foot={posterFoot(page.credits, t.production)} />
+        <h1 className="text-display">{page.title}</h1>
+        {foot && <p className="mt-2">{foot}</p>}
         <p className="ai-facts">
           <Link href={href(locale, "teatteri", page.theatre.slug)}>{page.theatre.name}</Link>
-          {[page.stage, durationLabel(parseDuration(page.durationText), t.production, true)]
+          {[page.stage === page.theatre.name ? null : page.stage, durationLabel(parseDuration(page.durationText), t.production, true)]
             .filter(Boolean)
             .map((fact) => ` · ${fact}`)}
         </p>
@@ -115,13 +126,10 @@ export default async function ProductionRoute({ params }: PageProps<"/[locale]/e
         />
       </div>
 
-      <div className="ai-actions mt-6 mb-2">
-        {/* Nothing to have seen before the first performance. */}
-        {page.started && (
-          <Link href={href(locale, "merkitse", page.slug)} className={buttonPrimary}>
-            <span aria-hidden="true">＋</span> {t.log.button}
-          </Link>
-        )}
+      {/* Nothing to have seen before the first performance. */}
+      {page.started && <SeenPanel slug={page.slug} locale={locale} t={t} />}
+
+      <div className="ai-actions my-6">
         {(page.next || page.phase === "upcoming") && (
           <form action={watchAction} className="contents">
             <input type="hidden" name="locale" value={locale} />
@@ -154,6 +162,7 @@ export default async function ProductionRoute({ params }: PageProps<"/[locale]/e
       {jsonLd.length > 0 && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       )}
+      </div>
     </article>
   );
 }

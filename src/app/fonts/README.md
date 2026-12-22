@@ -1,11 +1,12 @@
 # Self-hosted fonts
 
-`hanken-grotesk-digits-{400,700}.woff2`: only the digits 0–9 (and space) of
-[Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk), SIL Open Font
-License 1.1 (`OFL-HankenGrotesk.txt`). Downloaded from Google Fonts with
-`css2?family=Hanken+Grotesk:wght@<w>&text=0123456789` on 18 Oct 2026.
+[Archivo](https://fonts.google.com/specimen/Archivo), SIL Open Font License 1.1
+(`OFL-Archivo.txt`), used for everything. Its width axis (62–125 %) is what lets a poster
+title fill its sheet (`src/lib/poster`), and its zero has no slash, so times read "19.00".
 
-Why: Atkinson Hyperlegible (and its 2025 "Next" version) slashes its zero and has
-no plain-zero alternate, so times read "19.ØØ". `layout.tsx` loads these with
-`unicode-range: U+0030-0039` in front of Atkinson in the font stack, so only the
-digits change.
+- `archivo-latin.woff2`, `archivo-latin-ext.woff2`: variable fonts (weight and width) from
+  the npm package `@fontsource-variable/archivo` 5.3.1 (`archivo-*-standard-normal.woff2`),
+  22 Dec 2026. Loaded in `src/app/[locale]/layout.tsx`.
+- `og/archivo-<width>-<weight>.ttf`: static cuts for the share images.
+- `build-archivo.py` makes the cuts and `src/lib/poster/glyphs.json` (letter widths, so the
+  server can fit titles without a browser). Run it again only if the woff2 files change.

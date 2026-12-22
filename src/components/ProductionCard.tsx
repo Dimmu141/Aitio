@@ -7,11 +7,11 @@ import { typeLabel } from "@/lib/catalogue/type-label";
 import { durationLabel } from "@/lib/catalogue/duration";
 import type { ProductionCard as Card } from "@/lib/catalogue/types";
 import { formatPerformance, formatShortDate, formatTime, isoDateTime } from "@/lib/format";
-import { theatreTone } from "@/lib/poster";
+import { Poster } from "./Poster";
 import { subtitleText } from "./production/PerformanceList";
 
 /**
- * One programme row: colour edge of its theatre, serif title, where and when.
+ * One programme row: a small poster, the title, where and when.
  * Under a day heading (`when="time"`) the date is already said, so only the time shows.
  */
 export function ProductionCard({
@@ -39,15 +39,10 @@ export function ProductionCard({
   /** Extra controls under the card, e.g. "Poista listalta" on the watchlist. */
   children?: ReactNode;
 }) {
-  const tone = theatreTone(card.theatre.slug);
   const Title = heading;
   // KOM's only stage is called "KOM-teatteri": don't print the name twice.
   const stage = card.stage === card.theatre.name ? null : card.stage;
   const where = [showTheatre ? card.theatre.name : null, stage].filter(Boolean).join(" · ");
-  // The edge colour means the theatre (pairs of houses share one), so its name carries it too.
-  const swatch = showTheatre && (
-    <span aria-hidden="true" className={`ai-poster--${tone.name} mr-2 inline-block size-3 rounded-sm`} />
-  );
   const type = typeLabel(card.type, t);
   const duration = durationText(card, t);
   const status = statusText(card, t);
@@ -58,22 +53,19 @@ export function ProductionCard({
   ].filter(Boolean);
   return (
     <li className="flex gap-3 border-b border-rule py-4">
-      <span aria-hidden="true" className={`ai-poster--${tone.name} w-2 shrink-0 rounded-sm`} />
+      <div className="w-20 shrink-0 self-start">
+        <Poster slug={card.slug} title={card.title} />
+      </div>
       <div className="min-w-0 space-y-1">
         <Title className="text-card">
           <Link
             href={href(locale, "esitys", card.slug)}
-            className="break-words text-ink decoration-rule-strong hover:text-ink hover:decoration-current"
+            className="break-words no-underline hover:underline"
           >
             {card.title}
           </Link>
         </Title>
-        {where && (
-          <p>
-            {swatch}
-            {where}
-          </p>
-        )}
+        {where && <p>{where}</p>}
         <p className="text-meta text-ink-muted">
           {card.next && (
             <time dateTime={isoDateTime(card.next)} className="font-bold text-ink">
@@ -103,13 +95,13 @@ export function ProductionCard({
   );
 }
 
-/** "2 t 30 min, väliaika": the running time in the reader's language. */
 /** For a card without a next date: "Tulossa", or "Esitetty 2024" once it has played. */
-function statusText(card: Card, t: Dictionary): string | null {
+export function statusText(card: Card, t: Dictionary): string | null {
   if (card.phase === "upcoming") return t.production.upcoming;
   return card.year ? t.production.performedIn(card.year) : null;
 }
 
+/** "2 t 30 min, väliaika": the running time in the reader's language. */
 function durationText(card: Card, t: Dictionary): string | null {
   return durationLabel(card.duration, t.production);
 }

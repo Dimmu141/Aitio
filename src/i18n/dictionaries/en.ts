@@ -1,4 +1,4 @@
-import type { When } from "@/lib/catalogue/when";
+import type { Range } from "@/lib/catalogue/when";
 import type { Dictionary } from "./fi";
 
 export const en: Dictionary = {
@@ -13,16 +13,21 @@ export const en: Dictionary = {
     home: "Home",
   },
   home: {
+    pickDay: "Pick a day",
+    dayShows: (n: number) => (n === 0 ? "no performances" : n === 1 ? "1 performance" : `${n} performances`),
+    left: (n: number) => (n === 1 ? "Last performance" : `${n} performances left`),
+    diaryTitle: (year: number) => `What did you see in ${year}?`,
+    diaryBody: "Log the shows you saw and give them stars. The year grows into your own wall of posters.",
+    diaryButton: "Open your diary",
     premieres: "Premieres",
     premieresAside: "within two weeks",
+    moreClosing: (n: number) => `+ ${n} more ending soon`,
     morePremieres: (n: number) => (n === 1 ? "+ 1 more premiere" : `+ ${n} more premieres`),
     title: "What's on",
-    intro: { soon: "Performances in the next few days.", today: "Performances today.", tomorrow: "Performances tomorrow.", weekend: "Performances this weekend.", week: "Performances in the next seven days.", all: "Performances in the next two weeks." } as Record<When, string>,
+    intro: { soon: "Performances in the next few days.", today: "Performances today.", tomorrow: "Performances tomorrow.", weekend: "Performances this weekend.", week: "Performances in the next seven days.", all: "Performances in the next two weeks." } as Record<Range, string>,
     closingSoon: "Last chance",
-    closingCount: (n: number) => (n === 1 ? "One of these ends within two weeks." : `${n} of these end within two weeks.`),
     today: "Today",
     tomorrow: "Tomorrow",
-    byDay: "day by day",
     empty: "No performances match these choices. Try widening them.",
     count: (n: number) => (n === 1 ? "1 production" : `${n} productions`),
   },
@@ -40,6 +45,8 @@ export const en: Dictionary = {
     clear: "Clear choices",
   },
   production: {
+    seenTitle: "Seen it? Give it stars.",
+    photoBy: (name: string) => `Photo: ${name}`,
     addToCalendar: "Add to calendar",
     durationShort: (minutes: number) => {
       const h = Math.floor(minutes / 60);
@@ -135,6 +142,7 @@ export const en: Dictionary = {
   },
   nav: { diary: "Diary", search: "Search", label: "Main menu" },
   search: {
+    playing: "On now",
     title: "Search",
     label: "Show, artist or theatre",
     submit: "Search",
@@ -224,9 +232,14 @@ export const en: Dictionary = {
     },
   },
   diary: {
+    previewTitle: "Everything you've seen on one wall",
+    previewBody: "Log a show, give it stars and write a few words. Only you can see your diary, and at the end of the year you get a review of it.",
+    previewExample: "An example: your year could start with these shows.",
+    previewStart: "Find a show you saw",
+    previewSignIn: "Sign in to your diary",
+    download: "Download the year's poster wall as an image",
     title: "Diary",
     empty: "You haven't marked anything as seen yet. Find a production under What's on and tap Mark as seen.",
-    year: (year: number, n: number) => `${year}: ${n === 1 ? "1 performance" : `${n} performances`}`,
     saved: "Saved to your diary.",
     deleted: "Entry deleted.",
     edit: "Edit",

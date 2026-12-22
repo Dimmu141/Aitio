@@ -18,6 +18,8 @@ function card(slug: string, title: string, next: string | null, year: number | n
     premiere: null,
     end: null,
     onSoon: true,
+    remaining: null,
+    performed: true,
     closingSoon: false,
     phase: next ? "running" : "past",
     year,

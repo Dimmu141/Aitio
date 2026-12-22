@@ -75,7 +75,7 @@ Not in scope now: Lippu.fi sitemaps or event pages. I will ask Eventim about the
 - Respect each site's robots.txt (checked: none of the paths above are disallowed for generic bots, but check in code too).
 - Identify ourselves: `User-Agent: AitioBot/0.1 (+https://<our-domain>/bot; contact email)`.
 - At most 1 request per second per host, run at most once a day, cache responses.
-- Store FACTS only: titles, dates, venues, credits, ticket URLs, source URLs. Never copy marketing descriptions or press photos into our database or pages. We write our own one-line summaries later, or link out.
+- Store FACTS only: titles, dates, venues, credits, ticket URLs, source URLs. Never copy marketing descriptions or press photos into our database or pages. (Since Dec 2026 a photo may be added by hand for one production, with the photographer named and the permission recorded: `public/photos/README.md`.) We write our own one-line summaries later, or link out.
 - Save raw HTML/JSON fixtures of every source in `fixtures/` and write parser tests against them, so a site redesign breaks a test instead of silently returning nothing.
 - Monitoring: record every run in `ScrapeRun`. If a source returns 0 items, or 50% fewer than last run, mark it as failed and do NOT delete existing data.
 - Never hard-delete productions; mark them `lastSeenAt` and let them age out.
@@ -90,7 +90,7 @@ All pages server-rendered for SEO, with proper `<title>`, meta description, cano
 
 - `/` "Ohjelmassa": productions with performances in the next 14 days, filters for city, type, language and subtitles, plus a "Viimeiset esitykset" (closing within 14 days) section.
 - `/esitys/[slug]`: the production page. Layout:
-  1. Typographic poster block (title in a serif on a coloured card; no press images), title, theatre, stage, type, duration, language and subtitle badges
+  1. Typographic poster block (generated from the title, `src/lib/poster`; a cleared photo may replace it), title, theatre, stage, type, duration, language and subtitle badges
   2. Run progress bar from premiere to last performance, plus the next performance date
   3. Two buttons: "Merkitse nähdyksi" (primary) and "Osta liput" (secondary, outbound)
   4. Audience section: rating histogram and tag counts. Hide the average until there are 10 ratings.

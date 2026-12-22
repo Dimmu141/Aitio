@@ -19,8 +19,8 @@ describe("shareImagePath", () => {
 
 describe("titleSize", () => {
   it("steps down for long titles", () => {
-    expect(titleSize("Kärpäset")).toBe(112);
-    expect(titleSize("Mumindalens sagostund: Historien om den sista draken i världen")).toBe(68);
-    expect(titleSize("x".repeat(90))).toBe(56);
+    expect(titleSize("Kärpäset")).toBe(84);
+    expect(titleSize("Mumindalens sagostund: Historien om den sista draken i världen")).toBe(54);
+    expect(titleSize("x".repeat(90))).toBe(44);
   });
 });

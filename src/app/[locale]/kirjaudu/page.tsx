@@ -60,7 +60,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="next" value={next} />
           <label className="block space-y-1">
-            <span className="font-semibold">{t.auth.code}</span>
+            <span className="font-bold">{t.auth.code}</span>
             <input
               type="text"
               name="code"
@@ -103,7 +103,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="next" value={next} />
         <label className="block space-y-1">
-          <span className="font-semibold">{t.auth.email}</span>
+          <span className="font-bold">{t.auth.email}</span>
           <input type="email" name="email" required autoComplete="email" inputMode="email" className={input} />
         </label>
         <button type="submit" className={`${buttonPrimary} w-full sm:w-auto`}>

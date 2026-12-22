@@ -1,4 +1,4 @@
-import type { When } from "@/lib/catalogue/when";
+import type { Range } from "@/lib/catalogue/when";
 import type { Dictionary } from "./fi";
 
 export const sv: Dictionary = {
@@ -13,16 +13,21 @@ export const sv: Dictionary = {
     home: "Startsidan",
   },
   home: {
+    pickDay: "Välj dag",
+    dayShows: (n: number) => (n === 0 ? "inga föreställningar" : n === 1 ? "1 föreställning" : `${n} föreställningar`),
+    left: (n: number) => (n === 1 ? "Sista föreställningen" : `${n} föreställningar kvar`),
+    diaryTitle: (year: number) => `Vad såg du ${year}?`,
+    diaryBody: "Markera det du har sett och ge stjärnor. Året växer till en egen affischvägg.",
+    diaryButton: "Öppna dagboken",
     premieres: "Premiärer",
     premieresAside: "inom två veckor",
+    moreClosing: (n: number) => `+ ${n} till slutar snart`,
     morePremieres: (n: number) => (n === 1 ? "+ 1 premiär till" : `+ ${n} premiärer till`),
     title: "På repertoaren",
-    intro: { soon: "Föreställningar de närmaste dagarna.", today: "Föreställningar i dag.", tomorrow: "Föreställningar i morgon.", weekend: "Föreställningar i helgen.", week: "Föreställningar de kommande sju dagarna.", all: "Föreställningar de kommande två veckorna." } as Record<When, string>,
+    intro: { soon: "Föreställningar de närmaste dagarna.", today: "Föreställningar i dag.", tomorrow: "Föreställningar i morgon.", weekend: "Föreställningar i helgen.", week: "Föreställningar de kommande sju dagarna.", all: "Föreställningar de kommande två veckorna." } as Record<Range, string>,
     closingSoon: "Sista chansen",
-    closingCount: (n: number) => (n === 1 ? "En av dessa slutar inom två veckor." : `${n} av dessa slutar inom två veckor.`),
     today: "I dag",
     tomorrow: "I morgon",
-    byDay: "dag för dag",
     empty: "Inga föreställningar med de här valen. Prova bredare val.",
     count: (n: number) => (n === 1 ? "1 föreställning" : `${n} föreställningar`),
   },
@@ -40,6 +45,8 @@ export const sv: Dictionary = {
     clear: "Rensa valen",
   },
   production: {
+    seenTitle: "Har du sett den? Ge stjärnor.",
+    photoBy: (name: string) => `Foto: ${name}`,
     addToCalendar: "Till kalendern",
     durationShort: (minutes: number) => {
       const h = Math.floor(minutes / 60);
@@ -135,6 +142,7 @@ export const sv: Dictionary = {
   },
   nav: { diary: "Dagbok", search: "Sök", label: "Huvudmeny" },
   search: {
+    playing: "På programmet nu",
     title: "Sök",
     label: "Föreställning, upphovsperson eller teater",
     submit: "Sök",
@@ -224,9 +232,14 @@ export const sv: Dictionary = {
     },
   },
   diary: {
+    previewTitle: "Allt du har sett på en vägg",
+    previewBody: "Markera en föreställning som sedd, ge stjärnor och skriv några ord. Bara du ser dagboken, och i slutet av året får du en sammanfattning.",
+    previewExample: "Exempel: med de här föreställningarna kunde ditt år börja.",
+    previewStart: "Hitta en föreställning du har sett",
+    previewSignIn: "Logga in i din dagbok",
+    download: "Ladda ner årets affischvägg som bild",
     title: "Dagbok",
     empty: "Du har inte markerat någon föreställning ännu. Hitta en på repertoarsidan och tryck Markera som sedd.",
-    year: (year: number, n: number) => `${year}: ${n === 1 ? "1 föreställning" : `${n} föreställningar`}`,
     saved: "Sparat i dagboken.",
     deleted: "Anteckningen togs bort.",
     edit: "Redigera",

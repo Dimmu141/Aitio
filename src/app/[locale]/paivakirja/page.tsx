@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgeList } from "@/components/diary/BadgeList";
+import { DiaryPreview } from "@/components/diary/DiaryPreview";
+import { DiaryWall } from "@/components/diary/DiaryWall";
 import { TicketStub } from "@/components/diary/TicketStub";
 import { Notice } from "@/components/Notice";
+import { buttonSecondary } from "@/components/ui";
 import { getDictionary } from "@/i18n";
 import { href } from "@/i18n/paths";
 import { type DiaryEntryView, getDiary } from "@/lib/diary/service";
@@ -10,7 +13,7 @@ import { badges } from "@/lib/engagement/badges";
 import { getEntryFacts, theatreCount } from "@/lib/engagement/facts";
 import { watchlistCount } from "@/lib/diary/watchlist";
 import { helsinkiDate } from "@/lib/format";
-import { requireUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 
 /** Personal and per request. */
 export const instant = false;
@@ -28,7 +31,8 @@ function byYear(entries: DiaryEntryView[]): Array<[number, DiaryEntryView[]]> {
 
 export default async function DiaryPage({ searchParams }: PageProps<"/[locale]/paivakirja">) {
   const [{ locale, t }, query] = await Promise.all([getDictionary(), searchParams]);
-  const user = await requireUser(locale, href(locale, "paivakirja"));
+  const user = await getCurrentUser();
+  if (!user) return <DiaryPreview locale={locale} t={t} />;
   const [entries, facts, theatres, watching] = await Promise.all([
     getDiary(user.id),
     getEntryFacts(user.id),
@@ -40,7 +44,7 @@ export default async function DiaryPage({ searchParams }: PageProps<"/[locale]/p
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b-4 border-double border-ink pb-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-4">
         <div>
           <h1 className="text-display">{t.diary.title}</h1>
           {user.name && <p className="text-lg text-ink-muted">{user.name}</p>}
@@ -70,15 +74,20 @@ export default async function DiaryPage({ searchParams }: PageProps<"/[locale]/p
       ) : (
         byYear(entries).map(([year, items]) => (
           <section key={year} aria-labelledby={`year-${year}`} className="space-y-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-              <h2 id={`year-${year}`} className="text-section">
-                {t.diary.year(year, items.length)}
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+              <h2 id={`year-${year}`}>
+                <span className="ai-year block">{year}</span>
+                <span className="mt-2 block text-body">{`${items.length} ${t.year.shows(items.length)}`}</span>
               </h2>
               <Link href={href(locale, "paivakirja", String(year))} className="inline-flex min-h-tap items-center">
                 {t.year.link(year)}
               </Link>
             </div>
-            <ul className="space-y-4">
+            <DiaryWall entries={items} />
+            <a href={`/api/og/diary/${year}?l=${locale}`} download={`aitio-${year}.png`} rel="nofollow" className={buttonSecondary}>
+              {t.diary.download}
+            </a>
+            <ul className="border-t-2 border-ink">
               {items.map((entry) => (
                 <TicketStub key={entry.id} entry={entry} highlight={entry.id === saved} locale={locale} t={t} />
               ))}

@@ -11,9 +11,11 @@ const PERSONAL = new Set(["merkitse", "paivakirja", "haluan-nahda", "asetukset",
  */
 export function signInRedirect(internalPath: string, publicPathWithQuery: string, hasSessionCookie: boolean): string | null {
   if (hasSessionCookie) return null;
-  const [locale, section] = internalPath.split("/").filter(Boolean);
+  const [locale, section, rest] = internalPath.split("/").filter(Boolean);
   if (!locale || !isLocale(locale) || !section || !PERSONAL.has(section)) return null;
   // Logging a show starts signed out (the entry waits as a draft); editing one does not.
   if (section === "merkitse" && !new URLSearchParams(publicPathWithQuery.split("?")[1] ?? "").has("entry")) return null;
+  // The diary itself shows a signed-out visitor what it is; a year in it is personal.
+  if (section === "paivakirja" && !rest) return null;
   return `${href(locale, "kirjaudu")}?next=${encodeURIComponent(publicPathWithQuery)}`;
 }

@@ -70,6 +70,8 @@ export function toCard(source: CardSource, asOf: Date): ProductionCard {
     premiere: source.premiereDate,
     end: knownEnd(timing.last, source.runEnd, fullSchedule),
     closingSoon: isClosingSoon(timing, source.runEnd, fullSchedule, asOf),
+    remaining: fullSchedule ? upcoming.length : null,
+    performed: source.performances.some((performance) => performance.startsAt < asOf),
     phase: life.phase,
     year: life.year,
   };

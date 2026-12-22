@@ -1,4 +1,4 @@
-import type { When } from "@/lib/catalogue/when";
+import type { Range } from "@/lib/catalogue/when";
 import type { ProductionType } from "@/generated/prisma/enums";
 
 const types: Record<ProductionType, string> = {
@@ -24,16 +24,21 @@ export const fi = {
     home: "Etusivu",
   },
   home: {
+    pickDay: "Valitse päivä",
+    dayShows: (n: number) => (n === 0 ? "ei esityksiä" : n === 1 ? "1 esitys" : `${n} esitystä`),
+    left: (n: number) => (n === 1 ? "Viimeinen esitys" : `${n} esitystä jäljellä`),
+    diaryTitle: (year: number) => `Mitä näit vuonna ${year}?`,
+    diaryBody: "Merkitse näkemäsi esitykset ja anna tähdet. Vuodesta kertyy oma julisteseinä.",
+    diaryButton: "Avaa päiväkirja",
     premieres: "Ensi-illat",
     premieresAside: "kahden viikon sisällä",
+    moreClosing: (n: number) => `+ ${n} muuta päättyy pian`,
     morePremieres: (n: number) => (n === 1 ? "+ 1 muu ensi-ilta" : `+ ${n} muuta ensi-iltaa`),
     title: "Ohjelmassa",
-    intro: { soon: "Esitykset lähipäivinä.", today: "Esitykset tänään.", tomorrow: "Esitykset huomenna.", weekend: "Esitykset viikonloppuna.", week: "Esitykset seuraavan seitsemän päivän aikana.", all: "Esitykset seuraavan kahden viikon aikana." } as Record<When, string>,
+    intro: { soon: "Esitykset lähipäivinä.", today: "Esitykset tänään.", tomorrow: "Esitykset huomenna.", weekend: "Esitykset viikonloppuna.", week: "Esitykset seuraavan seitsemän päivän aikana.", all: "Esitykset seuraavan kahden viikon aikana." } as Record<Range, string>,
     closingSoon: "Viimeiset esitykset",
-    closingCount: (n: number) => (n === 1 ? "Yksi näistä päättyy kahden viikon sisällä." : `${n} näistä päättyy kahden viikon sisällä.`),
     today: "Tänään",
     tomorrow: "Huomenna",
-    byDay: "päivä päivältä",
     empty: "Näillä valinnoilla ei löytynyt esityksiä. Kokeile väljempiä valintoja.",
     count: (n: number) => (n === 1 ? "1 esitys ohjelmassa" : `${n} esitystä ohjelmassa`),
   },
@@ -51,6 +56,8 @@ export const fi = {
     clear: "Tyhjennä valinnat",
   },
   production: {
+    seenTitle: "Näitkö tämän? Anna tähdet.",
+    photoBy: (name: string) => `Kuva: ${name}`,
     addToCalendar: "Kalenteriin",
     durationShort: (minutes: number) => {
       const h = Math.floor(minutes / 60);
@@ -137,6 +144,7 @@ export const fi = {
   },
   nav: { diary: "Päiväkirja", search: "Haku", label: "Päävalikko" },
   search: {
+    playing: "Ohjelmassa nyt",
     title: "Haku",
     label: "Esitys, tekijä tai teatteri",
     submit: "Hae",
@@ -226,9 +234,14 @@ export const fi = {
     },
   },
   diary: {
+    previewTitle: "Kaikki näkemäsi yhdellä seinällä",
+    previewBody: "Merkitse esitys nähdyksi, anna tähdet ja kirjoita muutama sana. Päiväkirja näkyy vain sinulle, ja vuoden lopussa saat siitä koosteen.",
+    previewExample: "Esimerkki: näistä esityksistä voisi alkaa sinun vuotesi.",
+    previewStart: "Etsi esitys, jonka näit",
+    previewSignIn: "Kirjaudu päiväkirjaasi",
+    download: "Lataa vuoden julisteseinä kuvana",
     title: "Päiväkirja",
     empty: "Et ole vielä merkinnyt yhtään esitystä. Etsi esitys Ohjelmassa-sivulta ja paina Merkitse nähdyksi.",
-    year: (year: number, n: number) => `${year}: ${n === 1 ? "1 esitys" : `${n} esitystä`}`,
     saved: "Tallennettu päiväkirjaan.",
     deleted: "Merkintä poistettu.",
     edit: "Muokkaa",

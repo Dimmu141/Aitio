@@ -26,7 +26,7 @@ export default async function PrivacyPage() {
   const policy = privacyPolicy(locale, privacyConfig(), formatDate(POLICY_DATE, locale));
   return (
     <article className="max-w-2xl space-y-8">
-      <header className="space-y-3 border-b-4 border-double border-ink pb-4">
+      <header className="space-y-3 border-b-2 border-ink pb-4">
         <h1 className="text-display">{policy.title}</h1>
         <p className="text-base text-ink-muted">{policy.updated}</p>
       </header>

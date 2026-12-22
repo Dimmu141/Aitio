@@ -61,7 +61,7 @@ Behind an HTTP proxy, Node's built-in `fetch` ignores `HTTPS_PROXY` unless you s
 
 ## Scraping rules
 
-We store facts only: titles, dates, stages, credits, ticket links and links to reviews. No marketing texts, no press photos, no copied review text. Every request respects robots.txt, identifies itself (set `SCRAPER_USER_AGENT` with a contact address before going public) and waits at least a second between requests to the same host. Lippu.fi is deliberately not scraped.
+We store facts only: titles, dates, stages, credits, ticket links and links to reviews. No marketing texts, no scraped press photos, no copied review text. Every request respects robots.txt, identifies itself (set `SCRAPER_USER_AGENT` with a contact address before going public) and waits at least a second between requests to the same host. Lippu.fi is deliberately not scraped.
 
 ## Known gaps and decisions for you
 
@@ -297,3 +297,14 @@ The workflow needs repository secrets `DATABASE_URL`, `REVALIDATE_SECRET` and `B
 - **The runner is in the US and Neon in Frankfurt**, so each database round trip takes about 100 ms. The run is still dominated by the one-request-per-second fetch rule.
 - **Pages still expire every hour** (`cacheLife("hours")`). Before launch that costs little; with real traffic, a longer life for detail pages is the next saving.
 
+## Status: poster redesign (Dec 2026)
+
+The page is black and white; the colour comes from a poster generated for every production.
+
+- **Posters** (`src/lib/poster`): pure and deterministic. The slug picks one of 21 three-ink palettes and one of five layouts; the title is broken into lines (Finnish and Swedish compounds at a syllable) and each line is set as wide as the sheet with Archivo's width axis, from a table of letter widths (`glyphs.json`). No images, no client JavaScript. The full title is always in plain type beside it.
+- **Photos** are opt-in, one production at a time, and need a photographer and a recorded permission (`src/lib/poster/photos.ts`, `public/photos/README.md`). None yet. Share images always use the generated poster.
+- **Front page**: a day strip for two weeks (a dot per show, `?when=YYYY-MM-DD`), posters by day, then the last performances and the premieres. "Lähipäivät" runs on past its usual days until there are six different shows (`soonDates`), so it is never nearly empty at Christmas. A show that plays every night gets its poster once and a line on later days. "7 päivää" and "2 viikkoa" are compact rows.
+- **Show page**: a yellow star panel; a star opens the log form with that rating chosen and saves nothing by itself.
+- **Diary**: a wall of posters per year, and the year as a picture to download (`/api/og/diary/<year>`, private, signed in only). Signed out, the diary tab shows a preview instead of redirecting to sign in.
+
+Known gaps: line breaks follow syllables, not word parts, so a compound can break in an odd place ("works/hop"); the app icons still have the old look; the design-system artifact describes the old design.
