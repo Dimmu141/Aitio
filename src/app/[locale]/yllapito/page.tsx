@@ -36,7 +36,7 @@ const HEALTH_LABEL: Record<Health, string> = {
 
 function HealthBadge({ value }: { value: Health }) {
   const tone = value === "ok" ? "border-ink" : value === "running" || value === "never" ? "border-rule" : "border-accent text-accent";
-  return <span className={`rounded-md border-2 px-2 py-0.5 text-base font-semibold ${tone}`}>{HEALTH_LABEL[value]}</span>;
+  return <span className={`border-2 px-2 py-0.5 text-base font-bold ${tone}`}>{HEALTH_LABEL[value]}</span>;
 }
 
 async function ScrapeHealth({ now }: { now: Date }) {
@@ -62,16 +62,16 @@ async function ScrapeHealth({ now }: { now: Date }) {
           const history = bySource(id);
           const latest = history[0];
           return (
-            <li key={id} className="space-y-2 rounded-md border border-rule bg-paper-raised p-4">
+            <li key={id} className="space-y-2 border border-rule bg-paper-raised p-4">
               <p className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-card font-semibold">{names.get(id) ?? id}</span>
+                <span className="text-card font-bold">{names.get(id) ?? id}</span>
                 <HealthBadge value={health(latest, now)} />
               </p>
               {latest && (
                 <p className="text-base">
                   {formatPerformance(latest.startedAt, "fi", now)} · löytyi {latest.itemsFound}, muuttui{" "}
                   {latest.itemsChanged}, epäonnistui {latest.failedDetails}
-                  {latest.message && <span className="block font-semibold text-accent">{latest.message}</span>}
+                  {latest.message && <span className="block font-bold text-accent">{latest.message}</span>}
                 </p>
               )}
               {history.length > 1 && (
@@ -146,7 +146,7 @@ async function TypeReview({ now }: { now: Date }) {
           {rows.map((row) => (
             <li key={row.id} className="flex flex-wrap items-end justify-between gap-3 border-b border-rule py-3">
               <span>
-                <Link href={href("fi", "esitys", row.slug)} className="font-semibold">
+                <Link href={href("fi", "esitys", row.slug)} className="font-bold">
                   {row.title}
                 </Link>
                 <span className="block text-base text-ink-muted">
@@ -163,7 +163,7 @@ async function TypeReview({ now }: { now: Date }) {
                   id={`type-${row.id}`}
                   name="type"
                   defaultValue={row.typeOverride ?? ""}
-                  className="min-h-tap min-w-0 flex-1 rounded-md border-2 border-rule bg-paper-raised px-2"
+                  className="min-h-tap min-w-0 flex-1 border-2 border-rule bg-paper-raised px-2"
                 >
                   <option value="">Automaattinen ({t.types[row.type]})</option>
                   {Object.values(ProductionType).map((type) => (
@@ -196,8 +196,8 @@ async function Moderation() {
       ) : (
         <ul className="space-y-4">
           {queue.map((item) => (
-            <li key={item.entryId} className="space-y-2 rounded-md border border-rule bg-paper-raised p-4">
-              <p className="font-semibold">
+            <li key={item.entryId} className="space-y-2 border border-rule bg-paper-raised p-4">
+              <p className="font-bold">
                 {item.production}
                 {item.hidden && <span className="ml-2 text-accent">(piilotettu automaattisesti)</span>}
               </p>
@@ -234,7 +234,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/y
 
   return (
     <div className="space-y-12">
-      <h1 className="border-b-4 border-double border-ink pb-4 text-display">Ylläpito</h1>
+      <h1 className="border-b-2 border-ink pb-4 text-display">Ylläpito</h1>
       {query.saved && <Notice>Tallennettu.</Notice>}
       <ScrapeHealth now={now} />
       <TypeReview now={now} />

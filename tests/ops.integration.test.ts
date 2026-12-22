@@ -17,7 +17,7 @@ describe.skipIf(!url)("scrape monitoring (integration)", () => {
     await db.scrapeRun.deleteMany();
     await db.scrapeRun.createMany({
       data: [
-        { sourceId: "hkt", status: "RUNNING", startedAt: new Date("2026-10-19T03:00:00Z") },
+        { sourceId: "hkt", status: "RUNNING", startedAt: new Date("2026-10-19T02:40:00Z") },
         { sourceId: "kom-teatteri", status: "RUNNING", startedAt: new Date("2026-10-19T03:25:00Z") },
         {
           sourceId: "espoon-teatteri",
@@ -44,7 +44,7 @@ describe.skipIf(!url)("scrape monitoring (integration)", () => {
   it("closes runs the time limit killed, and only those", async () => {
     expect(await runs.closeStuckRuns(now)).toBe(1);
     const rows = await runs.recentRuns();
-    expect(rows.find((row) => row.sourceId === "hkt")).toMatchObject({ status: "FAILED", message: "timed out (function time limit?)" });
+    expect(rows.find((row) => row.sourceId === "hkt")).toMatchObject({ status: "FAILED", message: "timed out (job killed?)" });
     expect(rows.find((row) => row.sourceId === "kom-teatteri")?.status).toBe("RUNNING");
   });
 

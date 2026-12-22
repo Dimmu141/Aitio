@@ -29,6 +29,10 @@ export interface ProductionCard {
   /** When the run ends as far as we know (`knownEnd`): `last`, or for partial sources the theatre's end date. */
   end: Date | null;
   onSoon: boolean;
+  /** Performances left in the run; null when the source lists only the next few dates. */
+  remaining: number | null;
+  /** Has played at least once since our first scrape: a one-night concert isn't "ending". */
+  performed: boolean;
   closingSoon: boolean;
   /** Running, upcoming ("Tulossa"), past or archive; see `lifecycle`. */
   phase: Phase;

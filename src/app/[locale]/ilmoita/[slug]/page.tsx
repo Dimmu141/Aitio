@@ -51,7 +51,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/[
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="entryId" value={entryId} />
           <fieldset>
-            <legend className="mb-2 text-card font-semibold">{t.report.reason}</legend>
+            <legend className="mb-2 text-card font-bold">{t.report.reason}</legend>
             <div className="flex flex-col items-start gap-2">
               {Object.values(ReportReason).map((reason) => (
                 <label key={reason} className={chip}>

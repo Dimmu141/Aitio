@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { CALENDAR_URL as AVOIMET_OVET_CALENDAR_URL } from "../src/scrapers/adapters/avoimet-ovet";
+import { eventsUrl as avoimetOvetEventsUrl } from "../src/scrapers/adapters/avoimet-ovet";
 import { LIST_URL as OOPPERA_LIST_URL } from "../src/scrapers/adapters/kansallisooppera";
 import { LIST_URL as KT_LIST_URL } from "../src/scrapers/adapters/kansallisteatteri";
 import { AJAX_URL as ESPOO_AJAX_URL, LIST_FORM as ESPOO_LIST_FORM, showsForm } from "../src/scrapers/adapters/espoon-teatteri";
@@ -128,7 +128,12 @@ const FIXTURES: Array<{ url: string; file: string; form?: Record<string, string>
   { url: "https://www.viirus.fi/sv/forestallningar/diptyk/", file: "fixtures/viirus/production-diptyk.html" },
   { url: "https://www.viirus.fi/sv/forestallningar/heavenly-father/", file: "fixtures/viirus/production-heavenly-father.html" },
   { url: "https://www.viirus.fi/sv/forestallningar/1984/", file: "fixtures/viirus/production-1984.html" },
-  { url: AVOIMET_OVET_CALENDAR_URL, file: "fixtures/avoimet-ovet/kalenteri.html" },
+  // From a fixed date on, so later refreshes keep the same events.
+  { url: avoimetOvetEventsUrl(1, "2026-12-22"), file: "fixtures/avoimet-ovet/events-page-1.json" },
+  { url: avoimetOvetEventsUrl(2, "2026-12-22"), file: "fixtures/avoimet-ovet/events-page-2.json" },
+  { url: "https://www.avoimetovet.fi/kuiskaaja/", file: "fixtures/avoimet-ovet/production-kuiskaaja.html" },
+  { url: "https://www.avoimetovet.fi/carola/", file: "fixtures/avoimet-ovet/production-carola.html" },
+  // Past (autumn 2026).
   { url: "https://www.avoimetovet.fi/soteorpo/", file: "fixtures/avoimet-ovet/production-soteorpo.html" },
   { url: "https://www.avoimetovet.fi/magdag/", file: "fixtures/avoimet-ovet/production-magdag.html" },
   // Past guest show (7 Oct 2026).

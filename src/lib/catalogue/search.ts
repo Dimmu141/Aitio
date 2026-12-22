@@ -74,3 +74,13 @@ export function search(index: SearchIndex, query: string): SearchResults | null 
 export function isEmpty(results: SearchResults): boolean {
   return results.productions.length + results.people.length + results.theatres.length === 0;
 }
+
+const MAX_SUGGESTIONS = 8;
+
+/** Suggestions before a search: the running shows with the next dates. */
+export function playingNow(index: SearchIndex): ProductionCard[] {
+  return index.productions
+    .filter((card) => card.next)
+    .sort((a, b) => (a.next?.getTime() ?? 0) - (b.next?.getTime() ?? 0))
+    .slice(0, MAX_SUGGESTIONS);
+}

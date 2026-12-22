@@ -1,7 +1,7 @@
 import { ProductionType } from "@/generated/prisma/enums";
 import { helsinkiDate } from "@/lib/format";
 import type { ProductionCard } from "./types";
-import { DEFAULT_WHEN, firstOn, WHEN, type When, whenDates } from "./when";
+import { type DayKey, DEFAULT_WHEN, firstOn, isDayKey, type Range, soonDates, WHEN, type When, whenDates, windowDates } from "./when";
 
 export interface Filters {
   city?: string;
@@ -18,7 +18,9 @@ export interface FilterOptions {
   type: ProductionType[];
   lang: string[];
   subs: string[];
-  when: When[];
+  when: Range[];
+  /** Days of the window with something on, for the day strip's links. */
+  days: DayKey[];
 }
 
 /**
@@ -57,9 +59,12 @@ export function filterOptions(cards: ProductionCard[], asOf: Date): FilterOption
     // "Wordless" is never a subtitle language to choose.
     subs: SUBTITLE_FILTER_ENABLED ? unique(cards.flatMap((card) => card.subtitleLangs)).filter((code) => code !== "zxx").sort() : [],
     when: WHEN.filter((when) => {
-      const dates = whenDates(when, asOf);
+      const dates = when === DEFAULT_WHEN ? soonDates(cards.map((card) => card.soon), asOf) : whenDates(when, asOf);
       return cards.some((card) => firstOn(card.soon, dates));
     }),
+    days: windowDates(asOf)
+      .filter(isDayKey)
+      .filter((date) => cards.some((card) => firstOn(card.soon, new Set([date])))),
   };
 }
 
@@ -81,7 +86,7 @@ export function parseFilters(params: SearchParams, options: FilterOptions): Filt
   if (lang && options.lang.includes(lang)) filters.lang = lang;
   const subs = single(params.subs);
   if (subs && options.subs.includes(subs)) filters.subs = subs;
-  const when = options.when.find((candidate) => candidate === single(params.when));
+  const when = [...options.when, ...options.days].find((candidate) => candidate === single(params.when));
   if (when) filters.when = when;
   return filters;
 }
@@ -96,18 +101,36 @@ export function effectiveWhen(filters: Filters, options: FilterOptions): When {
  * those days (`soon`), and its `next` becomes the first of them.
  */
 export function applyFilters(cards: ProductionCard[], filters: Filters, asOf: Date): ProductionCard[] {
-  const dates = filters.when ? whenDates(filters.when, asOf) : null;
-  return cards.flatMap((card) => {
-    const matches =
+  const matching = cards.filter(
+    (card) =>
       (!filters.city || card.theatre.city === filters.city) &&
       (!filters.type || card.type === filters.type) &&
       (!filters.lang || speaks(card, filters.lang)) &&
-      (!filters.subs || card.subtitleLangs.includes(filters.subs));
-    if (!matches) return [];
-    if (!dates) return [card];
+      (!filters.subs || card.subtitleLangs.includes(filters.subs)),
+  );
+  if (!filters.when) return matching;
+  // "Soon" reaches as far as these shows need, so a narrow choice isn't an empty page.
+  const dates =
+    filters.when === DEFAULT_WHEN ? soonDates(matching.map((card) => card.soon), asOf) : whenDates(filters.when, asOf);
+  return matching.flatMap((card) => {
     const next = firstOn(card.soon, dates);
     return next ? [{ ...card, next, soon: card.soon.filter((startsAt) => dates.has(helsinkiDate(startsAt))) }] : [];
   });
+}
+
+export interface StripDay {
+  date: string;
+  /** Shows that day with the other choices in force; 0 is a dark day. */
+  shows: number;
+}
+
+/** The two weeks as days, for the strip on top of the front page. */
+export function dayStrip(cards: ProductionCard[], filters: Filters, asOf: Date): StripDay[] {
+  const matching = applyFilters(cards, { ...filters, when: undefined }, asOf);
+  return windowDates(asOf).map((date) => ({
+    date,
+    shows: matching.filter((card) => card.soon.some((startsAt) => helsinkiDate(startsAt) === date)).length,
+  }));
 }
 
 export function hasFilters(filters: Filters, keys: ReadonlyArray<keyof Filters> = FILTER_KEYS): boolean {

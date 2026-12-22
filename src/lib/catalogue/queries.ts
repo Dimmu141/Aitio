@@ -25,14 +25,21 @@ import { productionTag } from "./tags";
 import type { CreditRow, PerformanceRow, ProductionCard, TheatreRef } from "./types";
 
 /**
- * Everything here is cached for an hour and tagged "catalogue", so the scraper can
+ * Everything here is cached (CATALOGUE_LIFE) and tagged "catalogue", so the scraper can
  * invalidate it after a run. Time-dependent answers ("next 14 days") use `asOf`, the
  * moment the cache entry was built, which is also returned so pages stay consistent.
  */
 export const CATALOGUE_TAG = "catalogue";
 
+/**
+ * Refreshed hourly while people visit. The "hours" profile would still hand the first
+ * visitor after a quiet spell a page up to a day old, with yesterday under "Tänään"; past
+ * four hours the next visitor waits a moment for a fresh one instead.
+ */
+const CATALOGUE_LIFE = { stale: 300, revalidate: 3600, expire: 4 * 3600 };
+
 function cacheCatalogue(): void {
-  cacheLife("hours");
+  cacheLife(CATALOGUE_LIFE);
   cacheTag(CATALOGUE_TAG);
 }
 

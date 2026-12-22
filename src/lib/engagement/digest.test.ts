@@ -19,6 +19,8 @@ function card(slug: string, last: string | null, closingSoon = true): Production
     last: lastDate,
     end: lastDate,
     onSoon: true,
+    remaining: null,
+    performed: true,
     closingSoon,
     soon: [],
     duration: null,

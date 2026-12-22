@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/fi";
 import { href } from "@/i18n/paths";
-import { buttonPrimary, chip, chipLink } from "@/components/ui";
+import { buttonPrimary, chip } from "@/components/ui";
 import { effectiveWhen, ENGLISH_FRIENDLY, type FilterOptions, type Filters, filterQuery, hasFilters } from "@/lib/catalogue/filters";
 import { DEFAULT_WHEN } from "@/lib/catalogue/when";
 
@@ -62,8 +62,8 @@ export function FilterBar({
 
   if (groups.length === 0) return null;
   return (
-    <details open={hasFilters(filters, PANEL_KEYS)} className="group rounded-md border-[1.5px] border-rule-strong bg-paper-raised px-4 py-1">
-      <summary className="flex min-h-tap-primary cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
+    <details open={hasFilters(filters, PANEL_KEYS)} className="group border-y border-rule">
+      <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
         {t.filters.legend}
         <span aria-hidden="true" className="text-2xl transition-transform group-open:rotate-180">
           ▾
@@ -89,7 +89,7 @@ export function FilterBar({
   );
 }
 
-/** Today, tomorrow, the weekend: plain links that keep the other choices, so one tap is enough. */
+/** The weekend, a week: plain links that keep the other choices. Single days are in the day strip. */
 export function WhenChips({
   options,
   filters,
@@ -104,15 +104,16 @@ export function WhenChips({
   if (options.when.length === 0) return null;
   const current = effectiveWhen(filters, options);
   // The default range needs no query string, so the plain front-page URL stays the default.
-  const choices = options.when.map((value) => ({ value, query: value === DEFAULT_WHEN ? undefined : value, label: t.filters.whenLabels[value] }));
+  const choices = options.when
+    .filter((value) => value !== "today" && value !== "tomorrow")
+    .map((value) => ({ value, query: value === DEFAULT_WHEN ? undefined : value, label: t.filters.whenLabels[value] }));
   return (
     <nav aria-label={t.filters.when}>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="ai-ranges">
         {choices.map((choice) => (
           <li key={choice.value}>
             <a
               href={`${href(locale)}${filterQuery(filters, { when: choice.query })}`}
-              className={chipLink}
               aria-current={current === choice.value ? "true" : undefined}
             >
               {choice.label}

@@ -28,6 +28,7 @@ permissions:
 jobs:
   scrape:
     runs-on: ubuntu-latest
+    # Theatres run side by side, so a normal night is as long as the slowest one (15–20 min).
     timeout-minutes: 60
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}

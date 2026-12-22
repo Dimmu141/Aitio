@@ -146,6 +146,17 @@ Vercel paused every project on the account (README "Status: CPU budget"). In Git
 | `REVALIDATE_SECRET` (the same as in Vercel) | `PRIVACY_EMAIL`, `ADMIN_EMAILS`, `EMAIL_FROM` (as in Vercel) |
 | `BREVO_API_KEY` | |
 
+**Still missing on 22 Dec 2026:** `REVALIDATE_SECRET`, `BREVO_API_KEY` and all four variables
+except the ones with defaults. Without the first, theatres are saved every night but the site
+keeps showing old pages and the job is red; without the rest nobody gets the failure emails.
+Vercel never shows a sensitive value again, so make a new one:
+
+1. `openssl rand -base64 32` and copy the result.
+2. Vercel, project aitio, Settings, Environment Variables: edit `REVALIDATE_SECRET`
+   (Production), paste, save. Then Deployments, latest, "Redeploy": it takes effect only there.
+3. GitHub, `dimmu141/aitio`, Settings, Secrets and variables, Actions: new repository secret
+   `REVALIDATE_SECRET` with the same value. Add `BREVO_API_KEY` and the variables too.
+
 **Check:** Actions, "Scrape", "Run workflow". The log lists every source, ends with
 "Page cache cleared." and the job is green; `/yllapito` shows the runs.
 

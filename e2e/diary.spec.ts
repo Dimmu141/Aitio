@@ -100,13 +100,28 @@ test("settings: the name shows on reviews, and the account can be deleted", asyn
   await expect(page).toHaveURL(/\/\?accountDeleted=1$/);
   await page.goto(PRODUCTION);
   await expect(page.getByText(`Nimellä ${name}`)).toHaveCount(0);
-  await page.goto("/paivakirja");
+  await page.goto("/asetukset");
   await expect(page).toHaveURL(/\/kirjaudu\?next=/);
 });
 
 test("personal pages ask you to sign in first", async ({ page }) => {
-  for (const path of ["/paivakirja", "/asetukset", "/sv/dagbok"]) {
+  for (const path of ["/paivakirja/2026", "/asetukset", "/sv/dagbok/2026"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/(kirjaudu|logga-in)\?next=/);
   }
+});
+
+test("the diary tab shows a signed-out visitor what it is, not a login wall", async ({ page, request }) => {
+  await page.goto("/paivakirja");
+  await expect(page).toHaveURL(/\/paivakirja$/);
+  await expect(page.getByText("Kaikki näkemäsi yhdellä seinällä")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Kirjaudu päiväkirjaasi" })).toHaveAttribute("href", /\/kirjaudu\?next=%2Fpaivakirja$/);
+  expect((await request.get("/api/og/diary/2026")).status()).toBe(401);
+});
+
+test("a tapped star opens the log form with that rating chosen", async ({ page }) => {
+  await page.goto("/esitys/nattland-svenska-teatern");
+  await page.getByRole("link", { name: "3 / 5 tähteä" }).click();
+  await expect(page).toHaveURL(/\/merkitse\/nattland-svenska-teatern\?stars=3$/);
+  await expect(page.getByRole("radio", { name: "3 / 5 tähteä" })).toBeChecked();
 });

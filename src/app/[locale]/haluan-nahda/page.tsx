@@ -57,7 +57,7 @@ async function PendingAdd({ slug, userId, locale, t }: { slug: string; userId: s
   const title = await productionTitle(slug);
   if (!title || (await isOnWatchlist(userId, slug))) return null;
   return (
-    <form action={watchAction} className="space-y-3 rounded-md border-[1.5px] border-rule-strong bg-paper-raised p-4">
+    <form action={watchAction} className="space-y-3 border-2 border-rule-strong bg-paper-raised p-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="slug" value={slug} />
       <p className="font-bold">{t.watch.confirm(title)}</p>
@@ -80,7 +80,7 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/[local
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2 border-b-4 border-double border-ink pb-4">
+      <header className="space-y-2 border-b-2 border-ink pb-4">
         <h1 className="text-display">{t.watch.title}</h1>
         <p className="text-ink-muted">{t.watch.intro}</p>
       </header>

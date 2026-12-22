@@ -35,6 +35,9 @@ test("the diary shows badges and links to the year in review", async ({ page }) 
   await expect(page.getByRole("heading", { name: `Vuosi ${year} teatterissa` })).toBeVisible();
   await expect(page.getByText("esitystä", { exact: true })).toBeVisible();
   await expect(page.getByText("2 eri produktiota")).toBeVisible();
+  const wall = await page.request.get(`/api/og/diary/${year}`);
+  expect(wall.headers()["content-type"]).toBe("image/png");
+  expect(wall.headers()["cache-control"]).toContain("private");
   await expect(page.getByRole("link", { name: "Kansallisteatteri" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Parhaat arviosi" }).getByRole("link", { name: "Nattland" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

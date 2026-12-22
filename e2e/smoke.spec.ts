@@ -161,3 +161,12 @@ test("the revalidate endpoint needs the secret and known tags", async ({ request
   const ok = await post("e2e-revalidate-secret", ["production:nattland-svenska-teatern"]);
   expect(ok.status()).toBe(200);
 });
+
+test("the day strip opens one day", async ({ page }) => {
+  await page.goto("/");
+  const day = page.getByRole("navigation", { name: "Valitse päivä" }).getByRole("link").last();
+  await day.click();
+  await expect(page).toHaveURL(/\?when=\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByRole("navigation", { name: "Valitse päivä" }).locator('[aria-current="true"]')).toHaveCount(1);
+  await expect(page.locator("main h3").first()).toBeVisible();
+});

@@ -25,6 +25,11 @@ export const metadata: Metadata = { robots: { index: false } };
 const HALF_STARS = Array.from({ length: 10 }, (_, index) => index + 1);
 const ERROR_CODES = ["date", "rating", "review", "tags", "performance", "rate"] as const;
 
+/** The star tapped on the production page (?stars=4), in half stars. Only prefills the form. */
+function tappedStars(value: string | string[] | undefined): number | null {
+  return typeof value === "string" && /^[1-5]$/.test(value) ? Number(value) * 2 : null;
+}
+
 function ratingLabel(halfStars: number, locale: Locale): string {
   const value = halfStars / 2;
   return locale === "en" ? String(value) : value.toLocaleString(locale === "sv" ? "sv-FI" : "fi-FI");
@@ -67,7 +72,7 @@ function WhenField({
   const dateValue = entry && !known ? entry.seenOn.toISOString().slice(0, 10) : today;
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-1 text-card font-semibold">{t.log.when}</legend>
+      <legend className="mb-1 text-card font-bold">{t.log.when}</legend>
       <div className="flex flex-wrap gap-2">
         {context.performances.map((performance) => (
           <label key={performance.id} className={chip}>
@@ -94,11 +99,10 @@ function WhenField({
   );
 }
 
-function RatingField({ entry, locale, t }: { entry: EditableEntry | null; locale: Locale; t: Dictionary }) {
-  const current = entry?.rating ?? null;
+function RatingField({ current, locale, t }: { current: number | null; locale: Locale; t: Dictionary }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-card font-semibold">
+      <legend className="mb-2 text-card font-bold">
         {t.log.rating} <span className="text-base font-normal text-ink-muted">({t.log.optional})</span>
       </legend>
       <div className="grid grid-cols-5 gap-2">
@@ -142,8 +146,8 @@ function MoreFields({
   const isPublic = entry ? entry.isPublic : true;
   const isRewatch = entry ? entry.isRewatch : context.earlier.length > 0;
   return (
-    <details open={open} className="group rounded-md border border-rule bg-paper-raised p-4">
-      <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+    <details open={open} className="group border border-rule bg-paper-raised p-4">
+      <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold [&::-webkit-details-marker]:hidden">
         {t.log.more}
         <span aria-hidden="true" className="text-2xl group-open:rotate-180">
           ▾
@@ -151,7 +155,7 @@ function MoreFields({
       </summary>
       <div className="mt-3 space-y-6">
         <label className="block space-y-1">
-          <span className="font-semibold">{t.log.review}</span>
+          <span className="font-bold">{t.log.review}</span>
           <textarea
             name="review"
             rows={5}
@@ -171,7 +175,7 @@ function MoreFields({
           </span>
         </label>
         <fieldset>
-          <legend className="font-semibold">{t.log.tags}</legend>
+          <legend className="font-bold">{t.log.tags}</legend>
           <p className="mb-2 text-base text-ink-muted">{t.log.tagsHint(MAX_TAGS_PER_ENTRY)}</p>
           <div className="flex flex-wrap gap-2">
             {context.tags.map((tag) => (
@@ -219,7 +223,7 @@ export default async function LogPage({ params, searchParams }: PageProps<"/[loc
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-label font-bold uppercase tracking-[0.06em] text-ink-muted">
+        <p className="font-bold text-ink-muted">
           {[context.production.theatre, context.production.stage].filter(Boolean).join(" · ")}
         </p>
         <h1 className="text-display">
@@ -251,7 +255,7 @@ export default async function LogPage({ params, searchParams }: PageProps<"/[loc
         <input type="hidden" name="slug" value={slug} />
         {entry && <input type="hidden" name="entryId" value={entry.id} />}
         <WhenField context={context} entry={values} asOf={asOf} locale={locale} t={t} />
-        <RatingField entry={values} locale={locale} t={t} />
+        <RatingField current={values ? values.rating : tappedStars(query.stars)} locale={locale} t={t} />
         <MoreFields context={context} entry={values} locale={locale} t={t} />
         {/* Sticky so the second tap is always within reach on a phone. */}
         <div className="sticky bottom-0 -mx-4 border-t border-rule bg-paper/95 px-4 py-3">

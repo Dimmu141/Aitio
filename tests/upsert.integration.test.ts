@@ -113,8 +113,11 @@ describe.skipIf(!url)("upsertProduction (integration)", () => {
   });
 
   it("keeps performances beyond a partial list's horizon current", async () => {
-    const sorted = [...detail.performances].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-    await upsertProduction(db, theatre, detail, new Date(Date.now() + 120_000));
+    // The rule is about coming dates, so the fixture's autumn run is moved to start in a month.
+    const inOrder = [...detail.performances].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+    const shift = Date.now() + 30 * 86_400_000 - inOrder[0].startsAt.getTime();
+    const sorted = inOrder.map((performance) => ({ ...performance, startsAt: new Date(performance.startsAt.getTime() + shift) }));
+    await upsertProduction(db, theatre, { ...detail, performances: sorted }, new Date(Date.now() + 120_000));
     // A later run lists only the second performance: the first one is gone.
     const later = new Date(Date.now() + 180_000);
     await upsertProduction(db, theatre, { ...detail, performances: [sorted[1]], performancesPartial: true }, later);

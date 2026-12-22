@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFilters, effectiveWhen, filterOptions, filterQuery, hasFilters, parseFilters, SUBTITLE_FILTER_ENABLED } from "./filters";
+import { applyFilters, dayStrip, effectiveWhen, filterOptions, filterQuery, hasFilters, parseFilters, SUBTITLE_FILTER_ENABLED } from "./filters";
 import type { ProductionCard } from "./types";
 
 function card(overrides: Partial<ProductionCard>): ProductionCard {
@@ -15,6 +15,8 @@ function card(overrides: Partial<ProductionCard>): ProductionCard {
     last: null,
     end: null,
     onSoon: true,
+    remaining: null,
+    performed: true,
     closingSoon: false,
     soon: [],
     duration: null,
@@ -31,7 +33,8 @@ const cards = [
   card({ slug: "c", theatre: { slug: "e", name: "E", city: "Espoo" }, type: "MUSICAL" }),
 ];
 // Monday 19 Oct 2026, noon in Helsinki.
-const asOf = new Date("2026-10-19T09:00:00Z");
+const at = (iso: string) => new Date(iso);
+const asOf = at("2026-10-19T09:00:00Z");
 const options = filterOptions(cards, asOf);
 
 describe("filterOptions", () => {
@@ -46,6 +49,7 @@ describe("filterOptions", () => {
       lang: ["fi", "sv", "english"],
       subs: SUBTITLE_FILTER_ENABLED ? ["en", "fi"] : [],
       when: [],
+      days: [],
     });
   });
 });
@@ -77,7 +81,6 @@ describe("applyFilters", () => {
 });
 
 describe("time chips", () => {
-  const at = (iso: string) => new Date(iso);
   const daily = card({ slug: "daily", soon: [at("2026-10-19T16:00:00Z"), at("2026-10-20T16:00:00Z"), at("2026-10-24T13:00:00Z")] });
   const friday = card({ slug: "friday", soon: [at("2026-10-23T16:00:00Z")] });
   const list = [daily, friday];
@@ -88,10 +91,12 @@ describe("time chips", () => {
     expect(filterOptions([friday], asOf).when).toEqual(["soon", "weekend", "week", "all"]);
   });
 
-  it("defaults to the next few days, or to the whole window when they are empty", () => {
+  it("defaults to the next few days, which reach on to the first show when they are dark", () => {
     expect(effectiveWhen({}, filterOptions(list, asOf))).toBe("soon");
     const later = card({ slug: "later", soon: [at("2026-10-29T16:00:00Z")] });
-    expect(effectiveWhen({}, filterOptions([later], asOf))).toBe("all");
+    expect(effectiveWhen({}, filterOptions([later], asOf))).toBe("soon");
+    expect(applyFilters([later], { when: "soon" }, asOf)).toHaveLength(1);
+    expect(effectiveWhen({}, filterOptions([], asOf))).toBe("all");
     expect(effectiveWhen({ when: "today" }, filterOptions(list, asOf))).toBe("today");
   });
 
@@ -112,6 +117,8 @@ describe("time chips", () => {
   it("reads the chip from the query string", () => {
     expect(parseFilters({ when: "weekend" }, filterOptions(list, asOf))).toEqual({ when: "weekend" });
     expect(parseFilters({ when: "today" }, filterOptions([friday], asOf))).toEqual({});
+    expect(parseFilters({ when: "2026-10-23" }, filterOptions(list, asOf))).toEqual({ when: "2026-10-23" });
+    expect(parseFilters({ when: "2026-10-22" }, filterOptions(list, asOf))).toEqual({});
   });
 
   it("builds links that keep the other choices", () => {
@@ -131,5 +138,18 @@ describe("understandable in English", () => {
     ];
     expect(applyFilters(list, { lang: "english" }, asOf).map((c) => c.slug)).toEqual(["en", "wordless", "surtitled"]);
     expect(filterOptions(list, asOf).lang).toEqual(["en", "fi", "it", "english"]);
+  });
+});
+
+describe("dayStrip", () => {
+  it("counts the shows of every day in the window, dark days included", () => {
+    const daily = card({ slug: "daily", soon: [at("2026-10-19T16:00:00Z"), at("2026-10-19T18:00:00Z"), at("2026-10-21T16:00:00Z")] });
+    const strip = dayStrip([daily], { when: "today" }, at("2026-10-19T09:00:00Z"));
+    expect(strip).toHaveLength(15);
+    expect(strip.slice(0, 3)).toEqual([
+      { date: "2026-10-19", shows: 1 },
+      { date: "2026-10-20", shows: 0 },
+      { date: "2026-10-21", shows: 1 },
+    ]);
   });
 });

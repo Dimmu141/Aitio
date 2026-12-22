@@ -16,7 +16,7 @@ function tagLabel(tag: DiaryEntryView["tags"][number], locale: Locale): string {
   return locale === "sv" ? tag.labelSv : locale === "en" ? tag.labelEn : tag.labelFi;
 }
 
-/** A diary entry as a ticket: the show on the ticket, the date on the stub past the perforation. */
+/** A diary entry: the day big on the left, then the show, the stars and what was written. */
 export function TicketStub({
   entry,
   highlight,
@@ -31,7 +31,12 @@ export function TicketStub({
   const date = stubDate(entry.seenOn, locale);
   const where = [entry.production.theatre, entry.performanceStage ?? entry.production.stage].filter(Boolean).join(" · ");
   return (
-    <li id={`entry-${entry.id}`} className={`ai-stub ${highlight ? "border-accent outline-2 outline-accent" : ""}`}>
+    <li id={`entry-${entry.id}`} className={`ai-stub ${highlight ? "bg-sun px-3" : ""}`}>
+      <time dateTime={entry.seenOn.toISOString().slice(0, 10)} className="ai-stub__side">
+        <span className="ai-stub__month">{date.weekday}</span>
+        <span className="ai-stub__day">{date.day}</span>
+        <span className="ai-stub__month">{date.month}</span>
+      </time>
       <div className="ai-stub__main">
         <h3 className="ai-stub__title">
           <Link href={href(locale, "esitys", entry.production.slug)} className="break-words">
@@ -68,11 +73,6 @@ export function TicketStub({
           </Link>
         </p>
       </div>
-      <time dateTime={entry.seenOn.toISOString().slice(0, 10)} className="ai-stub__side">
-        <span className="ai-stub__month">{date.weekday}</span>
-        <span className="ai-stub__day">{date.day}</span>
-        <span className="ai-stub__month">{date.month}</span>
-      </time>
     </li>
   );
 }

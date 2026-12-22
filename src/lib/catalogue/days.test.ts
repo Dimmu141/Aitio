@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { helsinkiToUtc } from "@/scrapers/text";
-import { groupByDay, premieresSoon } from "./days";
+import { endingSoon, groupByDay, premieresSoon, splitRepeats } from "./days";
 import type { ProductionCard } from "./types";
 
 function card(slug: string, next: string | null): ProductionCard {
@@ -17,6 +17,8 @@ function card(slug: string, next: string | null): ProductionCard {
     last: date,
     end: date,
     onSoon: true,
+    remaining: null,
+    performed: true,
     closingSoon: false,
     soon: date ? [date] : [],
     duration: null,
@@ -122,5 +124,28 @@ describe("premieresSoon", () => {
     const night = (slug: string, type: ProductionCard["type"]) => ({ ...withPremiere(slug, "2026-10-20T00:00:00Z"), type });
     const cards = [night("standup", "STANDUP"), night("concert", "CONCERT"), night("event", "OTHER"), night("dance", "DANCE"), night("opera", "OPERA")];
     expect(premieresSoon(cards, asOf).map((c) => c.slug)).toEqual(["dance", "opera"]);
+  });
+});
+
+describe("splitRepeats", () => {
+  it("gives a nightly show its poster once and a line on later days", () => {
+    const asOf = new Date("2026-12-22T08:00:00Z");
+    const evenings = [new Date("2026-12-22T16:00:00Z"), new Date("2026-12-23T16:00:00Z")];
+    const [today, tomorrow] = splitRepeats(groupByDay([{ ...card("circus", null), soon: evenings }, { ...card("play", null), soon: [evenings[1]] }], asOf));
+    expect(today.first.map(({ slug }) => slug)).toEqual(["circus"]);
+    expect(tomorrow.first.map(({ slug }) => slug)).toEqual(["play"]);
+    expect(tomorrow.again.map(({ slug }) => slug)).toEqual(["circus"]);
+  });
+});
+
+describe("endingSoon", () => {
+  it("lists runs by their last date and leaves out one-night events", () => {
+    const end = (iso: string) => ({ closingSoon: true, end: new Date(iso) });
+    const cards = [
+      { ...card("later", null), ...end("2026-12-30T16:00:00Z") },
+      { ...card("sooner", null), ...end("2026-12-28T16:00:00Z") },
+      { ...card("gig", null), ...end("2026-12-23T16:00:00Z"), performed: false },
+    ];
+    expect(endingSoon(cards).map(({ slug }) => slug)).toEqual(["sooner", "later"]);
   });
 });

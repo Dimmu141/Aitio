@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { ExternalLink } from "@/components/ExternalLink";
+import { PosterCard } from "@/components/PosterCard";
 import { ProductionCard } from "@/components/ProductionCard";
 import { getDictionary } from "@/i18n";
 import { getAllSlugs, getTheatre, type TheatrePage } from "@/lib/catalogue/queries";
 import type { Dictionary } from "@/i18n/dictionaries/fi";
 import type { ProductionCard as CardData } from "@/lib/catalogue/types";
 import { pageMetadata } from "@/lib/metadata";
-import { theatreTone } from "@/lib/poster";
 import { withPlaceholder } from "@/lib/static-params";
 
 /** Fully static, so an unknown slug is a real 404 (see the production page). */
@@ -54,11 +54,19 @@ export default async function TheatreRoute({ params }: PageProps<"/[locale]/teat
     </ul>
   );
 
+  /** What's on, as posters; the past stays a compact list. */
+  const wall = (cards: CardData[]) => (
+    <ul className="ai-wall mt-3">
+      {cards.map((card) => (
+        <PosterCard key={card.slug} card={card} heading="h3" asOf={page.asOf} locale={locale} t={t} showTheatre={false} />
+      ))}
+    </ul>
+  );
+
   return (
-    <div className="space-y-10">
-      <header className="space-y-2 border-b-4 border-double border-ink pb-4">
-        <span aria-hidden="true" className={`ai-poster--${theatreTone(page.theatre.slug).name} block h-2 w-16 rounded-sm`} />
-        <p className="text-label font-bold uppercase tracking-[0.06em] text-ink-muted">{page.theatre.city}</p>
+    <div className="ai-wide space-y-10">
+      <header className="space-y-2 border-b-2 border-ink pb-4">
+        <p className="font-bold text-ink-muted">{page.theatre.city}</p>
         <h1 className="text-display">{page.theatre.name}</h1>
         <p>
           <ExternalLink href={page.theatre.website} hint={t.production.externalLink} className="inline-flex min-h-tap items-center">
@@ -74,7 +82,7 @@ export default async function TheatreRoute({ params }: PageProps<"/[locale]/teat
         {page.current.length === 0 ? (
           <p className="py-4 text-ink-muted">{t.theatre.noCurrent}</p>
         ) : (
-          cardList(page.current)
+          wall(page.current)
         )}
       </section>
 
@@ -85,7 +93,7 @@ export default async function TheatreRoute({ params }: PageProps<"/[locale]/teat
           </h2>
           <ul className="mt-2 flex flex-wrap gap-2">
             {page.stages.map((stage) => (
-              <li key={stage} className="rounded-md border border-rule bg-paper-raised px-3 py-1">
+              <li key={stage} className="border-2 border-ink px-3 py-1">
                 {stage}
               </li>
             ))}
@@ -98,7 +106,7 @@ export default async function TheatreRoute({ params }: PageProps<"/[locale]/teat
           <h2 id="upcoming" className="text-section">
             {t.theatre.upcoming}
           </h2>
-          {cardList(page.upcoming)}
+          {wall(page.upcoming)}
         </section>
       )}
 

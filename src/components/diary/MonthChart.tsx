@@ -18,7 +18,7 @@ export function MonthChart({ months, locale, t }: { months: number[]; locale: Lo
           </span>
           <span
             aria-hidden
-            className={`w-full rounded-t ${count > 0 ? "bg-accent" : "bg-rule"}`}
+            className={`w-full ${count > 0 ? "bg-accent" : "bg-rule"}`}
             style={{ height: `${count > 0 ? Math.max(8, Math.round((count / max) * 96)) : 2}px` }}
           />
           {/* Numbers, not initials: Finnish narrow months repeat (T H M H T K H…). */}

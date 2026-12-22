@@ -55,6 +55,20 @@ export function groupByDay(cards: ProductionCard[], asOf: Date): Day[] {
     }));
 }
 
+/**
+ * For the poster wall: a show gets its poster on its first day in the list, and on later
+ * days only a line, so a nightly show doesn't fill the page with copies of itself.
+ */
+export function splitRepeats(days: Day[]): Array<{ day: Day; first: DayCard[]; again: DayCard[] }> {
+  const shown = new Set<string>();
+  return days.map((day) => {
+    const first = day.cards.filter((card) => !shown.has(card.slug));
+    const again = day.cards.filter((card) => shown.has(card.slug));
+    for (const card of first) shown.add(card.slug);
+    return { day, first, again };
+  });
+}
+
 function minDate(dates: Date[]): Date {
   return dates.reduce((earliest, date) => (date < earliest ? date : earliest));
 }
@@ -74,4 +88,11 @@ export function premieresSoon(cards: ProductionCard[], asOf: Date): ProductionCa
     .filter((card) => PREMIERE_TYPES.has(card.type))
     .filter((card) => card.premiere && helsinkiDate(card.premiere) >= today && card.premiere < end)
     .sort((a, b) => (a.premiere?.getTime() ?? 0) - (b.premiere?.getTime() ?? 0));
+}
+
+/** Runs with their last performance within the window, soonest first; one-night events are left out. */
+export function endingSoon(cards: ProductionCard[]): ProductionCard[] {
+  return cards
+    .filter((card) => card.closingSoon && card.end && card.performed)
+    .sort((a, b) => (a.end?.getTime() ?? 0) - (b.end?.getTime() ?? 0));
 }

@@ -10,12 +10,12 @@ export function ReviewList({ reviews, locale, t }: { reviews: PublicReview[]; lo
   if (reviews.length === 0) return null;
   return (
     <div className="space-y-2">
-      <h3 className="text-card font-semibold">{t.reviews.title}</h3>
+      <h3 className="text-card font-bold">{t.reviews.title}</h3>
       <ul>
         {reviews.map((review) => (
           <li key={review.id} className="space-y-1 border-b border-rule py-3">
             <p className="flex flex-wrap items-baseline gap-x-3">
-              <span className="font-semibold">{review.name || t.reviews.anonymous}</span>
+              <span className="font-bold">{review.name || t.reviews.anonymous}</span>
               {review.rating !== null && <Stars halfStars={review.rating} label={t.stars(review.rating)} />}
               <span className="text-base text-ink-muted">{formatCalendarDate(review.seenOn, locale)}</span>
             </p>

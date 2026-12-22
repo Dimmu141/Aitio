@@ -14,110 +14,135 @@ import {
 } from "../types";
 
 /**
- * Teatteri Avoimet Ovet: an Elementor site whose productions are plain WordPress pages
- * (REST `wp/v2/pages` mixes them with everything else, without a parent). The calendar
- * page embeds every event of the season as JSON (`data-events`, Essential Addons event
- * calendar) with full dates and the production page's URL, so it is both the list and the
- * schedule. Guest stand-up nights have no page of their own: their events link straight
- * to the ticket shop, which we keep as a link and never fetch.
+ * Teatteri Avoimet Ovet: an Elementor site whose productions are plain WordPress pages.
+ * Since December 2026 the programme is in The Events Calendar, whose public REST API lists
+ * every upcoming performance with its full date, so it is both the list and the schedule
+ * (the old calendar page's `data-events` JSON is gone). An event's description links to the
+ * production's page ("Lue lisää") and to the ticket shop; we keep the ticket link and never
+ * fetch it. Guest stand-up nights have no page of their own and are grouped by title.
  */
 const BASE = "https://www.avoimetovet.fi";
 export const CALENDAR_URL = `${BASE}/kalenteri/`;
 const DEFAULT_STAGE = "Teatteri Avoimet Ovet";
 const TICKET_HOSTS = /lippu\.fi|tiketti\.fi|ticketmaster|eventim|holvi\.com/i;
+const OWN_HOST = /^(?:www\.)?avoimetovet\.fi$/;
+const PER_PAGE = 50;
+/** The season has been 50–75 events; a runaway page count means something is wrong. */
+const MAX_PAGES = 10;
+
+/** Upcoming events, or everything from `from` (YYYY-MM-DD) on, so test fixtures stay put. */
+export function eventsUrl(page: number, from?: string): string {
+  return `${BASE}/wp-json/tribe/events/v1/events?per_page=${PER_PAGE}&page=${page}${from ? `&start_date=${from}` : ""}`;
+}
 
 export interface CalendarEvent {
   title: string;
   startsAt: Date;
-  url: string;
+  /** Slug of the production's own page, or null for a guest night without one. */
+  page: string | null;
+  ticketUrl?: string;
+  visiting: boolean;
 }
 
-/** The `data-events` JSON of the calendar widget; start is Helsinki wall-clock "2026-09-08 18:30". */
-export function parseCalendar(html: string): CalendarEvent[] {
-  const $ = cheerio.load(html);
-  const events: CalendarEvent[] = [];
-  $("[data-events]").each((_, element) => {
-    const data: unknown = JSON.parse($(element).attr("data-events") ?? "[]");
-    if (!Array.isArray(data)) return;
-    for (const item of data as Array<Record<string, unknown>>) {
-      const start = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(String(item.start ?? ""));
-      const url = String(item.url ?? "");
-      const title = cleanText(String(item.title ?? ""));
-      if (!start || !/^https?:\/\//.test(url) || !title) continue;
-      events.push({ title, startsAt: helsinkiToUtc(start[1], start[2]), url });
-    }
+/** The text of an HTML snippet: titles come with entities ("Sutela &#038; Salminen"). */
+function plainText(html: string): string {
+  return cleanText(cheerio.load(`<div>${html}</div>`)("div").text());
+}
+
+/** "https://avoimetovet.fi/Carola" and "https://www.avoimetovet.fi/carola/" are one page. */
+function pageSlug(url: string): string | null {
+  if (!URL.canParse(url)) return null;
+  const { host, pathname } = new URL(url);
+  const segments = pathname.split("/").filter(Boolean);
+  // One segment only: images, single events and the calendar are not production pages.
+  if (!OWN_HOST.test(host) || segments.length !== 1 || segments[0] === "kalenteri") return null;
+  return decodeURIComponent(segments[0]).toLowerCase();
+}
+
+function linksOf(descriptionHtml: string): string[] {
+  const $ = cheerio.load(descriptionHtml);
+  return $("a[href]")
+    .map((_, element) => $(element).attr("href") ?? "")
+    .get();
+}
+
+function isTicketLink(url: string): boolean {
+  return URL.canParse(url) && TICKET_HOSTS.test(new URL(url).host);
+}
+
+/** One page of the API. `start_date` is Helsinki wall clock, "2027-01-12 18:00:00". */
+export function parseEvents(json: string): { events: CalendarEvent[]; pages: number } {
+  const data = JSON.parse(json) as { events?: unknown; total_pages?: unknown };
+  if (!Array.isArray(data.events)) throw new Error("the events API returned no event list");
+  const events = (data.events as Array<Record<string, unknown>>).flatMap((item): CalendarEvent[] => {
+    const start = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(String(item.start_date ?? ""));
+    const title = plainText(String(item.title ?? ""));
+    if (!start || !title) return [];
+    const links = linksOf(String(item.description ?? ""));
+    const categories = Array.isArray(item.categories) ? (item.categories as Array<{ name?: unknown }>) : [];
+    return [
+      {
+        title,
+        startsAt: helsinkiToUtc(start[1], start[2]),
+        page: links.map(pageSlug).find((slug) => slug !== null) ?? null,
+        ticketUrl: links.find(isTicketLink),
+        visiting: categories.some((category) => /vierailu/i.test(String(category.name ?? ""))),
+      },
+    ];
   });
-  return events.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  return {
+    events: events.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()),
+    pages: typeof data.total_pages === "number" ? data.total_pages : 1,
+  };
 }
 
-/** "Soteorpo ENSI-ILTA", "Soteorpo (ikärajaton)" → "Soteorpo". */
+/** "Soteorpo ENSI-ILTA", "Kuiskaaja + Tekijät tutuiksi -keskustelu (K18)" → the title alone. */
 export function baseTitle(eventTitle: string): string {
-  return cleanText(eventTitle.replace(/\([^)]*\)/g, "").replace(/\b(?:ENSI-ILTA|ENNAKKO)\b/g, ""));
+  return cleanText(
+    eventTitle
+      .replace(/\([^)]*\)/g, "")
+      .replace(/\b(?:ENSI-ILTA|ENNAKKO)\b|\bVIIMEINEN\s+(?:NÄYTÄNTÖ|ESITYS)/g, "")
+      .replace(/\s\+\s.*\btutui?ksi\b.*$/i, ""),
+  );
 }
 
-function isOwnPage(url: string): boolean {
-  return new URL(url).host === new URL(BASE).host;
-}
-
-/** A production page's slug ("https://www.avoimetovet.fi/magdag/" → "magdag"). */
-function slugFromUrl(url: string): string {
-  return new URL(url).pathname.replace(/^\/+|\/+$/g, "").split("/").pop() ?? "";
-}
-
-/** Events without a page of their own (ticket-shop links) are grouped by title instead. */
+/** Events without a page of their own are grouped by title instead. */
 function eventKey(event: CalendarEvent): string {
-  return isOwnPage(event.url) ? slugFromUrl(event.url) : slugify(baseTitle(event.title));
+  return event.page ?? slugify(baseTitle(event.title));
 }
 
 export function eventsFor(events: CalendarEvent[], ref: Pick<RawProduction, "externalId">): CalendarEvent[] {
   return events.filter((event) => eventKey(event) === ref.externalId);
 }
 
-/** Page URLs under "VIERAILUOHJELMISTO" in the main menu. */
-function visitingUrls($: cheerio.CheerioAPI): Set<string> {
-  const urls = new Set<string>();
-  $('#menu-paavalikko a[href*="/vierailuohjelmisto/"]')
-    .closest("li")
-    .find(".sub-menu a[href]")
-    .each((_, element) => {
-      urls.add(slugFromUrl($(element).attr("href") ?? ""));
-    });
-  return urls;
-}
-
-function mostCommon(values: string[]): string {
-  const counts = new Map<string, number>();
+function mostCommon<T>(values: T[]): T {
+  const counts = new Map<T, number>();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
 }
 
 /** One production per production page in the calendar, plus one per title for guest nights. */
-export function parseList(calendarHtml: string): RawProduction[] {
-  const visiting = visitingUrls(cheerio.load(calendarHtml));
+export function parseList(events: CalendarEvent[]): RawProduction[] {
   const groups = new Map<string, CalendarEvent[]>();
-  for (const event of parseCalendar(calendarHtml)) {
+  for (const event of events) {
     const key = eventKey(event);
     if (key) groups.set(key, [...(groups.get(key) ?? []), event]);
   }
-  return [...groups.entries()].map(([externalId, events]) => {
-    const ownPage = isOwnPage(events[0].url);
-    return rawProductionSchema.parse({
+  return [...groups.entries()].map(([externalId, group]) =>
+    rawProductionSchema.parse({
       externalId,
-      title: mostCommon(events.map((event) => baseTitle(event.title))),
-      url: ownPage ? events[0].url : CALENDAR_URL,
-      isVisiting: ownPage ? visiting.has(externalId) : true,
-    });
-  });
+      title: mostCommon(group.map((event) => baseTitle(event.title))),
+      url: group[0].page ? `${BASE}/${group[0].page}/` : CALENDAR_URL,
+      // Single events are filed in the wrong category now and then, so the majority decides.
+      isVisiting: mostCommon(group.map((event) => event.visiting)),
+    }),
+  );
 }
 
 function performancesOf(events: CalendarEvent[]): RawPerformance[] {
   const byTime = new Map<number, RawPerformance>();
   for (const event of events) {
-    byTime.set(event.startsAt.getTime(), {
-      startsAt: event.startsAt,
-      stage: DEFAULT_STAGE,
-      ticketUrl: isOwnPage(event.url) ? undefined : event.url,
-    });
+    byTime.set(event.startsAt.getTime(), { startsAt: event.startsAt, stage: DEFAULT_STAGE, ticketUrl: event.ticketUrl });
   }
   return [...byTime.values()];
 }
@@ -188,7 +213,9 @@ function parseCredits($: cheerio.CheerioAPI): RawCredit[] {
 
 function pageTitle($: cheerio.CheerioAPI, fallback: string): string {
   const og = cleanText(($('meta[property="og:title"]').attr("content") ?? "").replace(/\s*\|\s*Teatteri Avoimet Ovet$/, ""));
-  return og || fallback;
+  if (!og) return fallback;
+  // The page says "Carola" where the calendar has "Carola – kielletyt leikit".
+  return fallback.startsWith(`${og} –`) ? fallback : og;
 }
 
 /** The tagline after the title ("Monologinäytelmä vallasta…"), only to classify, never stored. */
@@ -209,7 +236,7 @@ function durationOf($: cheerio.CheerioAPI): string | undefined {
     .get()
     .find((text) => /^kesto\s/i.test(text));
   if (!paragraph) return undefined;
-  const value = paragraph.replace(/^kesto\s+/i, "").split(/\.\s+(?=\p{Lu})/u)[0];
+  const value = paragraph.replace(/^(?:kesto\s+)+/i, "").split(/\.\s+(?=\p{Lu})/u)[0];
   return cleanText(value.replace(/\.$/, "")) || undefined;
 }
 
@@ -225,7 +252,7 @@ function ticketLinkOf($: cheerio.CheerioAPI): string | undefined {
   return $('[data-elementor-type="wp-page"] a[href]')
     .map((_, element) => $(element).attr("href") ?? "")
     .get()
-    .find((href) => /^https?:\/\//.test(href) && TICKET_HOSTS.test(new URL(href).host));
+    .find(isTicketLink);
 }
 
 function scheduleFacts(events: CalendarEvent[]) {
@@ -266,7 +293,7 @@ export function detailFromCalendar(ref: RawProduction, events: CalendarEvent[]):
     externalId: ref.externalId,
     title: ref.title,
     url: ref.url,
-    ticketUrl: own.find((event) => !isOwnPage(event.url))?.url,
+    ticketUrl: own.find((event) => event.ticketUrl)?.ticketUrl,
     languages: ["fi"],
     credits: [],
     isVisiting: ref.isVisiting,
@@ -274,19 +301,27 @@ export function detailFromCalendar(ref: RawProduction, events: CalendarEvent[]):
   });
 }
 
-/** The calendar is one page for all productions: fetch it once per run. */
-let calendarCache: { fetchedAt: number; html: Promise<string> } | null = null;
+/** The calendar covers every production: fetch it once per run. */
+let calendarCache: { fetchedAt: number; events: Promise<CalendarEvent[]> } | null = null;
 const CALENDAR_TTL_MS = 10 * 60_000;
 
-function calendar(): Promise<string> {
+async function fetchCalendar(): Promise<CalendarEvent[]> {
+  const first = parseEvents(await politeFetch(eventsUrl(1)));
+  if (first.pages > MAX_PAGES) throw new Error(`the events API claims ${first.pages} pages`);
+  const events = [...first.events];
+  for (let page = 2; page <= first.pages; page += 1) events.push(...parseEvents(await politeFetch(eventsUrl(page))).events);
+  return events;
+}
+
+function calendar(): Promise<CalendarEvent[]> {
   if (!calendarCache || Date.now() - calendarCache.fetchedAt > CALENDAR_TTL_MS) {
-    const html = politeFetch(CALENDAR_URL);
-    html.catch(() => {
+    const events = fetchCalendar();
+    events.catch(() => {
       calendarCache = null;
     });
-    calendarCache = { fetchedAt: Date.now(), html };
+    calendarCache = { fetchedAt: Date.now(), events };
   }
-  return calendarCache.html;
+  return calendarCache.events;
 }
 
 export const avoimetOvetAdapter: SourceAdapter = {
@@ -295,8 +330,8 @@ export const avoimetOvetAdapter: SourceAdapter = {
     return parseList(await calendar());
   },
   async fetchProductionDetail(ref) {
-    const events = parseCalendar(await calendar());
-    if (!isOwnPage(ref.url) || ref.url === CALENDAR_URL) return detailFromCalendar(ref, events);
+    const events = await calendar();
+    if (ref.url === CALENDAR_URL) return detailFromCalendar(ref, events);
     return parseDetail(await politeFetch(ref.url), ref, events);
   },
 };

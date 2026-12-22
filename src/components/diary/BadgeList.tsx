@@ -8,9 +8,9 @@ function Stamp({ badge, locale, t }: { badge: Badge; locale: Locale; t: Dictiona
   const earned = badge.earnedOn !== null;
   return (
     <li
-      className={`rounded-md p-3 ${earned ? "border-[6px] border-double border-ink bg-paper-raised" : "border-2 border-dashed border-rule"}`}
+      className={`p-3 ${earned ? "border-2 border-ink bg-paper-raised" : "border-2 border-dashed border-rule"}`}
     >
-      <p className="font-serif text-card font-semibold">{text.name}</p>
+      <p className="text-card font-bold">{text.name}</p>
       <p className="text-base">{text.description}</p>
       <p className="text-base text-ink-muted">
         {badge.earnedOn

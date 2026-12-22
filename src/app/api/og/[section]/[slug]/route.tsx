@@ -13,15 +13,15 @@ function titles(list: Array<{ title: string }>): string | null {
 async function card(section: string, slug: string, t: Dictionary): Promise<Card | null> {
   if (section === "esitys") {
     const page = await getProduction(slug);
-    return page && { kicker: page.theatre.name, title: page.title, foot: posterFoot(page.credits, t.production), theatreSlug: page.theatre.slug };
+    return page && { kicker: page.theatre.name, title: page.title, foot: posterFoot(page.credits, t.production), seed: slug };
   }
   if (section === "teatteri") {
     const page = await getTheatre(slug);
-    return page && { kicker: page.theatre.city, title: page.theatre.name, foot: titles([...page.current, ...page.upcoming]), theatreSlug: page.theatre.slug };
+    return page && { kicker: page.theatre.city, title: page.theatre.name, foot: titles([...page.current, ...page.upcoming]), seed: slug };
   }
   if (section === "henkilo") {
     const page = await getPerson(slug);
-    return page && { kicker: t.site.name, title: page.name, foot: titles([...page.current, ...page.upcoming, ...page.past].map((entry) => entry.card)) };
+    return page && { kicker: t.site.name, title: page.name, foot: titles([...page.current, ...page.upcoming, ...page.past].map((entry) => entry.card)), seed: slug };
   }
   return null;
 }

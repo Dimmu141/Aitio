@@ -63,7 +63,7 @@ export default async function PersonRoute({ params }: PageProps<"/[locale]/henki
 
   return (
     <div className="space-y-10">
-      <h1 className="border-b-4 border-double border-ink pb-4 text-display">{page.name}</h1>
+      <h1 className="border-b-2 border-ink pb-4 text-display">{page.name}</h1>
       {page.current.length > 0 && (
         <section aria-labelledby="current">
           <h2 id="current" className="text-section">

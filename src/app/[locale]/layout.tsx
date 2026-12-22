@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, Newsreader } from "next/font/google";
 import localFont from "next/font/local";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -12,33 +11,33 @@ import { SITE_URL } from "@/lib/site";
 import { TOKENS } from "@/lib/tokens";
 import "../globals.css";
 
-// Variable font with the optical-size axis: poster titles get the display cut, stubs the text cut.
-const serif = Newsreader({
-  subsets: ["latin", "latin-ext"],
-  axes: ["opsz"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
+// One family for everything, self-hosted. The width axis (62–125 %) is what fits the poster
+// titles to their sheet. Two files, so letters outside Latin-1 load only when a page has them.
+const archivo = localFont({
+  src: "../fonts/archivo-latin.woff2",
+  weight: "100 900",
+  variable: "--font-archivo",
   display: "swap",
-});
-const sans = Atkinson_Hyperlegible({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-atkinson",
-  display: "swap",
-});
-
-// Atkinson slashes its zero ("19.ØØ" in every time); Hanken Grotesk supplies plain
-// digits only. No fallback face: anything but 0–9 must fall through to Atkinson.
-const digits = localFont({
-  src: [
-    { path: "../fonts/hanken-grotesk-digits-400.woff2", weight: "400" },
-    { path: "../fonts/hanken-grotesk-digits-700.woff2", weight: "700" },
+  declarations: [
+    { prop: "font-stretch", value: "62% 125%" },
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
   ],
-  variable: "--font-digits",
+});
+const archivoExt = localFont({
+  src: "../fonts/archivo-latin-ext.woff2",
+  weight: "100 900",
+  variable: "--font-archivo-ext",
   display: "swap",
+  preload: false,
   adjustFontFallback: false,
-  declarations: [{ prop: "unicode-range", value: "U+0030-0039" }],
+  declarations: [
+    { prop: "font-stretch", value: "62% 125%" },
+    { prop: "unicode-range", value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0305-0307, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113" },
+  ],
 });
 
 export function generateStaticParams() {
@@ -66,7 +65,7 @@ export const viewport: Viewport = { themeColor: TOKENS.paper, colorScheme: "ligh
 export default async function RootLayout({ children }: LayoutProps<"/[locale]">) {
   const { locale, t } = await getDictionary();
   return (
-    <html lang={locale} className={`${serif.variable} ${sans.variable} ${digits.variable}`}>
+    <html lang={locale} className={`${archivo.variable} ${archivoExt.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"

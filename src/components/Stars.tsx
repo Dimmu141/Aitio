@@ -5,7 +5,7 @@ export function starText(halfStars: number): string {
 
 export function Stars({ halfStars, label }: { halfStars: number; label: string }) {
   return (
-    <span className="whitespace-nowrap text-accent">
+    <span className="whitespace-nowrap">
       <span aria-hidden="true">{starText(halfStars)}</span>
       <span className="sr-only">{label}</span>
     </span>
