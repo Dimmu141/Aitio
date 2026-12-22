@@ -60,6 +60,19 @@ describe("Espoon Teatteri production page", () => {
     });
   });
 
+  it("moves a printed run end that a listed performance proves out of date", () => {
+    // Printed 14.11.–30.12.2026; a performance on 9 Jan 2027 would make that end wrong.
+    const later = fixture("shows-rakastavaisten-kuoro.html").replace("la 14.11.", "la 9.1.");
+    const detail = parseDetail(
+      fixture("production-rakastavaisten-kuoro.html"),
+      later,
+      { externalId: "rakastavaisten-kuoro", url: "https://espoonteatteri.fi/ohjelmisto/rakastavaisten-kuoro/", title: "x" },
+      asOf,
+    );
+    expect(detail.performances.at(-1)?.startsAt).toEqual(new Date("2027-01-09T16:30:00Z"));
+    expect(detail.runEnd).toEqual(new Date("2027-01-09T16:30:00Z"));
+  });
+
   it("maps the team table, keeping assistants out of the director role", () => {
     const roles = (name: string) => kuoro.credits.find((credit) => credit.name === name)?.roles;
     expect(roles("Tiago Rodrigues")?.sort()).toEqual(["DIRECTOR", "WRITER"]);

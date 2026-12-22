@@ -1,73 +1,97 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { baseTitle, CALENDAR_URL, creditsFromLine, detailFromCalendar, parseCalendar, parseDetail, parseList } from "./avoimet-ovet";
+import { baseTitle, CALENDAR_URL, creditsFromLine, detailFromCalendar, parseDetail, parseEvents, parseList } from "./avoimet-ovet";
 
 const fixture = (name: string) => readFileSync(`fixtures/avoimet-ovet/${name}`, "utf8");
-const calendarHtml = fixture("kalenteri.html");
-const events = parseCalendar(calendarHtml);
-const list = parseList(calendarHtml);
+const pages = [parseEvents(fixture("events-page-1.json")), parseEvents(fixture("events-page-2.json"))];
+const events = pages.flatMap((page) => page.events);
+const list = parseList(events);
 const ref = (externalId: string) => {
   const found = list.find((item) => item.externalId === externalId);
   if (!found) throw new Error(`${externalId} not in the list`);
   return found;
 };
+/** A production from an earlier season: its page is still worth parsing, its dates are gone. */
+const pastRef = (externalId: string) => ({ externalId, title: externalId, url: `https://www.avoimetovet.fi/${externalId}/`, isVisiting: false });
 
-describe("Avoimet Ovet calendar and list", () => {
-  it("reads every event of the season with its year, in Helsinki time", () => {
-    expect(events).toHaveLength(54);
+describe("Avoimet Ovet events and list", () => {
+  it("reads every upcoming event with its year, in Helsinki time", () => {
+    expect(pages.map((page) => page.pages)).toEqual([2, 2]);
+    expect(events).toHaveLength(73);
     expect(events[0]).toEqual({
-      title: "Sutela & Salminen Stand up",
-      startsAt: new Date("2026-08-29T13:00:00Z"), // la 29.8.2026 16.00
-      url: "https://www.lippu.fi/artist/sutela-ja-salminen/sutela-salminen-stand-up-k18-4159529/#calendar-start=2026-08",
+      title: "Sutela & Salminen: Tunti Stand Uppia (K18)",
+      startsAt: new Date("2027-01-12T16:00:00Z"), // ti 12.1.2027 18.00
+      page: null,
+      ticketUrl: expect.stringMatching(/^https:\/\/www\.lippu\.fi\/artist\/sutela-ja-salminen\//),
+      visiting: true,
     });
   });
 
-  it("strips premiere, preview and event notes from calendar titles", () => {
-    expect(baseTitle("Soteorpo ENSI-ILTA")).toBe("Soteorpo");
-    expect(baseTitle("Soteorpo (Näytelmä tutuksi klo 15)")).toBe("Soteorpo");
+  it("fails loudly when the API stops returning events", () => {
+    expect(() => parseEvents('{"code":"rest_no_route"}')).toThrow("no event list");
   });
 
-  it("lists one production per page, and guest nights by title", () => {
+  it.each([
+    ["Soteorpo ENSI-ILTA", "Soteorpo"],
+    ["Soteorpo (Näytelmä tutuksi klo 15)", "Soteorpo"],
+    ["Kuiskaaja ENNAKKO (anniskelunäytäntö K18)", "Kuiskaaja"],
+    ["Kuiskaaja (anniskelunäytäntö K18) VIIMEINEN NÄYTÄNTÖ", "Kuiskaaja"],
+    ["Kuiskaaja + Tekijät tutuiksi -keskustelu (anniskelutilaisuuksia K18)", "Kuiskaaja"],
+    ["Kuiskaaja + Näytelmä tutuksi -keskustelu (K18)", "Kuiskaaja"],
+  ])("strips the notes from %s", (title, expected) => {
+    expect(baseTitle(title)).toBe(expected);
+  });
+
+  it("lists one production per page whatever the link's case or host, and guest nights by title", () => {
     expect(list.map((item) => item.externalId).sort()).toEqual([
-      "aurinkokuninkaani",
-      "ilta-rivieralla",
-      "jaakko-saariluoma-stand-up",
-      "kullervo",
+      "anna-rimpela-ja-maarit-poussa-stand-up",
+      "carola",
+      "heikki-vilja-ja-mikko-vaismaa-stand-up",
+      "kuiskaaja",
+      "maailman-onnellisin-mies",
       "magdag",
-      "mikko-vaismaa-stand-up",
-      "niitylta-tuulee",
-      "soteorpo",
-      "sutela-ja-salminen-stand-up",
-      "tomi-haustola-stand-up",
+      "suloiset-talvipaivat-olivat-yhta-janiksen-turkkia",
+      "sutela-ja-salminen-tunti-stand-uppia",
     ]);
-    expect(ref("soteorpo")).toEqual({
-      externalId: "soteorpo",
-      title: "Soteorpo",
-      url: "https://www.avoimetovet.fi/soteorpo/",
-      isVisiting: false,
+    expect(ref("carola")).toEqual({
+      externalId: "carola",
+      title: "Carola – kielletyt leikit",
+      url: "https://www.avoimetovet.fi/carola/",
+      isVisiting: true,
     });
   });
 
-  it("marks the menu's visiting programme and guest nights as visiting", () => {
-    expect(ref("aurinkokuninkaani").isVisiting).toBe(true);
-    expect(ref("niitylta-tuulee").isVisiting).toBe(true);
+  it("goes by the majority when single events are filed in the wrong category", () => {
+    expect(ref("kuiskaaja").isVisiting).toBe(false);
     expect(ref("magdag").isVisiting).toBe(false);
-    expect(ref("tomi-haustola-stand-up")).toMatchObject({ url: CALENDAR_URL, isVisiting: true });
+    expect(ref("sutela-ja-salminen-tunti-stand-uppia")).toMatchObject({ url: CALENDAR_URL, isVisiting: true });
   });
 });
 
 describe("Avoimet Ovet production page", () => {
-  const soteorpo = parseDetail(fixture("production-soteorpo.html"), ref("soteorpo"), events);
+  const kuiskaaja = parseDetail(fixture("production-kuiskaaja.html"), ref("kuiskaaja"), events);
+  const soteorpo = parseDetail(fixture("production-soteorpo.html"), pastRef("soteorpo"), events);
 
-  it("takes the schedule from the calendar, with the premiere", () => {
-    expect(soteorpo.performances).toHaveLength(25);
-    expect(soteorpo.performances.filter((performance) => performance.startsAt >= new Date("2026-10-13"))).toHaveLength(13);
-    expect(soteorpo.performances[0]).toEqual({ startsAt: new Date("2026-09-07T15:30:00Z"), stage: "Teatteri Avoimet Ovet" });
-    expect(soteorpo).toMatchObject({
-      premiereDate: new Date("2026-09-08T00:00:00Z"),
-      runEnd: new Date("2026-11-21T14:00:00Z"),
+  it("takes the schedule from the events, with the premiere and ticket links", () => {
+    expect(kuiskaaja.performances).toHaveLength(19);
+    expect(kuiskaaja.performances[0]).toEqual({
+      startsAt: new Date("2027-02-08T16:30:00Z"),
+      stage: "Teatteri Avoimet Ovet",
+      ticketUrl: "https://www.lippu.fi/artist/teatteri-avoimet-ovet/kuiskaaja-4274220/",
+    });
+    expect(kuiskaaja).toMatchObject({
+      title: "Kuiskaaja",
+      premiereDate: new Date("2027-02-09T00:00:00Z"),
+      runEnd: new Date("2027-04-02T11:00:00Z"),
       performancesPartial: false,
     });
+    expect(kuiskaaja.credits.map((credit) => credit.name)).toContain("Niina Hosiasluoma");
+  });
+
+  it("keeps the calendar's fuller title, and the running time without its label", () => {
+    const carola = parseDetail(fixture("production-carola.html"), ref("carola"), events);
+    expect(carola.title).toBe("Carola – kielletyt leikit");
+    expect(carola.durationText).toBe("1 h 45 min sis. väliajan");
   });
 
   it("reads facts and the outbound ticket link", () => {
@@ -115,7 +139,7 @@ describe("Avoimet Ovet production page", () => {
   });
 
   it("reads the stated language and bilingual role labels", () => {
-    const kullervo = parseDetail(fixture("production-kullervo.html"), ref("kullervo"), events);
+    const kullervo = parseDetail(fixture("production-kullervo.html"), pastRef("kullervo"), events);
     expect(kullervo.languages.sort()).toEqual(["fi", "sv"]);
     expect(kullervo.durationText).toBe("n. 50 minuuttia, ei väliaikaa");
     expect(kullervo.credits.find((credit) => credit.roleText === "ohjaus / regi")?.name).toBe("Antti Silvennoinen");
@@ -123,21 +147,18 @@ describe("Avoimet Ovet production page", () => {
   });
 
   it("treats 'Näyttelijät' as cast and a child's voice as cast, not sound design", () => {
-    const aurinko = parseDetail(fixture("production-aurinkokuninkaani.html"), ref("aurinkokuninkaani"), events);
+    const aurinko = parseDetail(fixture("production-aurinkokuninkaani.html"), pastRef("aurinkokuninkaani"), events);
     const cast = aurinko.credits.filter((credit) => credit.roles.includes("CAST")).map((credit) => credit.name);
     expect(cast).toEqual(["Emmi Nieminen", "Emma-Sofia Hautala", "Hannes Kulmala-Rantala"]);
-    expect(aurinko.isVisiting).toBe(true);
   });
 });
 
 describe("Avoimet Ovet guest nights", () => {
-  it("builds the detail from the calendar alone, with the ticket link as a link", () => {
-    const detail = detailFromCalendar(ref("tomi-haustola-stand-up"), events);
-    expect(detail.performances.map((performance) => performance.startsAt)).toEqual([
-      new Date("2026-12-04T16:00:00Z"),
-      new Date("2026-12-04T18:00:00Z"),
-    ]);
-    expect(detail.ticketUrl).toBe("https://www.lippu.fi/artist/tomi-haustola/tomi-haustola-stand-up-k18-4159517/#calendar-start=2026-12");
+  it("builds the detail from the events alone, with the ticket link as a link", () => {
+    const detail = detailFromCalendar(ref("heikki-vilja-ja-mikko-vaismaa-stand-up"), events);
+    expect(detail.performances).toHaveLength(8);
+    expect(detail.performances[0].startsAt).toEqual(new Date("2027-04-20T15:00:00Z"));
+    expect(detail.ticketUrl).toBe("https://www.lippu.fi/artist/heikkiviljajamikkovaismaa/");
     expect(detail.credits).toEqual([]);
   });
 });

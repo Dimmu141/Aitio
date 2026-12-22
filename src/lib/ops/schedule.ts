@@ -10,8 +10,11 @@ export interface RunSummary {
 const HOUR = 60 * 60_000;
 /** Scraping rule: at most once a day per source, with slack for cron jitter. */
 export const MIN_HOURS_BETWEEN_RUNS = 20;
-/** A RUNNING row older than this was killed (function time limit) and never finished. */
-export const STUCK_AFTER_MINUTES = 15;
+/**
+ * A RUNNING row older than this was killed and never finished. The slowest theatre has
+ * taken 18 minutes and others start while it runs, so this has to stay well above that.
+ */
+export const STUCK_AFTER_MINUTES = 45;
 
 /** Skip when the source already succeeded recently (a retried or manual trigger). */
 export function ranRecently(runs: RunSummary[], sourceId: string, now: Date): boolean {

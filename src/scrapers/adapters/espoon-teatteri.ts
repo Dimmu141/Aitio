@@ -153,6 +153,10 @@ function pageTitle($: Page): string {
   );
 }
 
+function laterOf(end: Date, performances: Array<{ startsAt: Date }>): Date {
+  return performances.reduce((latest, { startsAt }) => (startsAt > latest ? startsAt : latest), end);
+}
+
 export function parseDetail(
   html: string,
   showsHtml: string | null,
@@ -178,8 +182,9 @@ export function parseDetail(
     subtitle: genre || undefined,
     premiereDate: premiere,
     runStart: range.start ?? performances[0]?.startsAt,
-    // Only the printed range: the listed shows are just the next few, not the last one.
-    runEnd: range.end,
+    // The listed shows are just the next few, so they can't say when the run ends. But they
+    // can prove the printed range out of date ("28.8.–4.12." with a show on New Year's Eve).
+    runEnd: range.end && laterOf(range.end, performances),
     languages: spokenLanguages(facts.get("kieli")),
     subtitleLangs: subtitleLanguages(facts),
     credits: parseCredits($),

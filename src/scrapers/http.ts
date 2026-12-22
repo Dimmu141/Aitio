@@ -8,7 +8,7 @@ const MIN_INTERVAL_MS = Number(process.env.SCRAPER_MIN_INTERVAL_MS ?? 1000);
 type Robots = ReturnType<typeof robotsParser>;
 
 const robotsCache = new Map<string, Promise<Robots | null>>();
-const lastRequestAt = new Map<string, number>();
+const nextSlotAt = new Map<string, number>();
 
 export class RobotsDisallowedError extends Error {
   constructor(url: string) {
@@ -38,11 +38,15 @@ async function loadRobots(origin: string): Promise<Robots | null> {
   }
 }
 
+/**
+ * Books the host's next free slot before waiting for it, so requests started at the same
+ * moment (the nightly run reads several theatres at once) still go out one at a time.
+ */
 async function waitForSlot(host: string): Promise<void> {
-  const previous = lastRequestAt.get(host) ?? 0;
-  const wait = previous + MIN_INTERVAL_MS - Date.now();
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-  lastRequestAt.set(host, Date.now());
+  const now = Date.now();
+  const slot = Math.max(now, nextSlotAt.get(host) ?? 0);
+  nextSlotAt.set(host, slot + MIN_INTERVAL_MS);
+  if (slot > now) await new Promise((resolve) => setTimeout(resolve, slot - now));
 }
 
 async function rawFetch(url: string, form?: Record<string, string>): Promise<Response> {

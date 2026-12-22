@@ -94,11 +94,13 @@ path used. None of these sources lists only the next few dates (`hasFullSchedule
   `__NEXT_DATA__`. Swedish pages only (fi/en are translations of the same posts). `showType`
   "guest" marks visiting productions. No stage is named. Languages and subtitles come from
   the "Språk" and "Textning" lines.
-- **avoimetovet.fi** (Teatteri Avoimet Ovet): the whole season is `data-events` JSON on
-  `/kalenteri/`, with full dates. Guest stand-up nights link straight to lippu.fi and become
-  visiting productions grouped by title (the ticket link is stored, never fetched).
-  "Visiting" otherwise comes from the VIERAILUOHJELMISTO menu, so a guest show that has left
-  the menu reads as the theatre's own.
+- **avoimetovet.fi** (Teatteri Avoimet Ovet): since December 2026 the programme is in The
+  Events Calendar, read from `/wp-json/tribe/events/v1/events` (upcoming events only, 50 a
+  page; the old `data-events` JSON on `/kalenteri/` is gone). The production page is the
+  "Lue lisää" link in the event's description, written as `/Kuiskaaja/` or without `www`,
+  so slugs are lowercased. Guest stand-up nights have only a lippu.fi link and are grouped by
+  title (the link is stored, never fetched). The category says "oma tuotanto" or
+  "Vierailut", but single events are misfiled, so the majority decides.
 
 ## Premiere dates (18 Oct 2026)
 
